@@ -86,6 +86,10 @@
     background:rgba(255,255,255,.12); color:#f2f2ee; display:grid; place-items:center; transition:.15s;
   }
   .icon-btn:hover{background:rgba(255,255,255,.22)}
+  .focus-btn{flex:none; height:36px; padding:0 12px; border:0; cursor:pointer; border-radius:13px;
+    background:rgba(255,255,255,.12); color:#f2f2ee; font:inherit; font-size:12.5px; font-weight:650; transition:.15s}
+  .focus-btn:hover{background:rgba(255,255,255,.22)}
+  .focus-btn.on{background:var(--live); color:#fff}
   .icon-btn svg{width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
   .icon-btn.on{background:var(--live); color:#fff}
   select.q{
@@ -136,6 +140,7 @@
     .bar .dot i{width:8px; height:8px}
     .bar .pin{display:none}
     .icon-btn{width:32px; height:32px; border-radius:11px}
+    .focus-btn{height:32px; padding:0 10px; border-radius:11px; font-size:12px}
     .icon-btn svg{width:16px; height:16px}
     select.q{height:32px; font-size:11px; padding:0 4px; border-radius:11px; max-width:64px}
     .grid .tile .ph .avatar{width:44px; height:44px; border-radius:15px}
@@ -172,7 +177,7 @@
   </section>
   <p class="hint">
     绑定方法：在抖音 App 打开选手直播间 → 分享 → 复制链接，粘贴到对应选手的「绑定直播间」里，绑一次以后开播就能站内看（保存在本机浏览器）。
-    画面比抖音 App 慢十几秒属正常。默认全部静音，点喇叭只开一路声音。点直播格右下角展开图标可放大到主屏，最多选 2 个人并排观看，再点一次取消。
+    画面比抖音 App 慢十几秒属正常。默认全部静音，点喇叭只开一路声音。点直播格右下角「主屏」可放大到主屏，最多选 2 个人并排观看，再点一次取消；四角图标是全屏。
   </p>
 </main>
 
@@ -255,7 +260,7 @@ function tileHTML(p){
       ${live && qOpts ? `<select class="q" data-quality="${p.id}">${qOpts}</select>` : ''}
       ${live ? `<button class="icon-btn" data-sound="${p.id}" title="开/关声音">${ICON.mute}</button>
                 <button class="icon-btn" data-full="${p.id}" title="全屏">${ICON.full}</button>` : ''}
-      <button class="icon-btn ${focusIds.includes(p.id)?'on':''}" data-focus="${p.id}" title="${focusIds.includes(p.id)?'取消主屏':'放大到主屏（最多选2个并排）'}">${ICON.full}</button>
+      <button class="focus-btn ${focusIds.includes(p.id)?'on':''}" data-focus="${p.id}" title="${focusIds.includes(p.id)?'取消主屏':'放大到主屏（最多选2个并排）'}">${focusIds.includes(p.id)?'已选':'主屏'}</button>
       <button class="icon-btn" data-bind="${p.id}" title="绑定/更换直播间">${ICON.link}</button>
     </div>
   </div>`;
