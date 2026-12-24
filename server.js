@@ -85,7 +85,10 @@ function parseRoom(room, webRid) {
     status: room.status,
     title: room.title || '',
     viewers: room.user_count_str || '',
-    owner: (room.owner && room.owner.nickname) || '',
+    owner: (room.anchor && room.anchor.nickname) || (room.owner && room.owner.nickname) || '',
+    avatar:
+      ((room.anchor && room.anchor.avatar_thumb && room.anchor.avatar_thumb.url_list &&
+        httpsify(room.anchor.avatar_thumb.url_list[0]).replace('/100x100/','/720x720/')) || ''),
     cover:
       (room.cover && room.cover.url_list && httpsify(room.cover.url_list[0])) || '',
     qualities,
@@ -116,10 +119,16 @@ async function fetchStream(webRid) {
   });
   if (!resp.ok) throw new Error(`douyin http ${resp.status}`);
   const html = await resp.text();
-  const room =
-    extractRoom(decodePace(html)) || extractRoom(html.replace(/\\"/g, '"'));
+  const decoded = decodePace(html);
+  const room = extractRoom(decoded) || extractRoom(html.replace(/\\"/g, '"'));
   if (!room) throw new Error('room data not found');
-  return parseRoom(room, webRid);
+  const data = parseRoom(room, webRid);
+  const am = decoded.match(/"anchor":\{"id_str":"\d+","sec_uid":"[^"]+","nickname":"([^"]+)","avatar_thumb":\{"url_list":\["([^"]+)"/);
+  if (am) {
+    data.owner = am[1];
+    data.avatar = httpsify(am[2]).replace('/100x100/', '/720x720/');
+  }
+  return data;
 }
 
 function sendJson(res, body, status = 200) {
