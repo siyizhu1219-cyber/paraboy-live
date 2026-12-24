@@ -127,6 +127,7 @@ const UAS = [UA,
   'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'];
 async function fetchStream(webRid) {
+  if (webRid.startsWith('huya:')) return fetchHuya(webRid.slice(5));
   let lastErr;
   for (const ua of UAS) {
     try { return await fetchStreamOnce(webRid, ua); }
@@ -172,6 +173,42 @@ async function fetchStreamOnce(webRid, ua) {
   return data;
 }
 
+async function fetchHuya(roomId) {
+  const resp = await fetch(`https://m.huya.com/${roomId}`, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' },
+    redirect: 'follow',
+  });
+  if (!resp.ok) throw new Error(`huya http ${resp.status}`);
+  const html = await resp.text();
+  const marker = 'window.HNF_GLOBAL_INIT = ';
+  const i = html.indexOf(marker);
+  if (i < 0) throw new Error('huya data not found');
+  let depth = 0, inStr = false, esc = false, data = null;
+  for (let k = i + marker.length; k < html.length; k++) {
+    const c = html[k];
+    if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; }
+    else if (c === '"') inStr = true;
+    else if (c === '{') depth++;
+    else if (c === '}') { depth--; if (depth === 0) { data = JSON.parse(html.slice(i + marker.length, k + 1)); break; } }
+  }
+  if (!data) throw new Error('huya parse failed');
+  const ri = data.roomInfo || {};
+  const live = ri.eLiveStatus === 2;
+  const info = ri.tLiveInfo || {};
+  let hls = '';
+  const line = data.roomProfile && data.roomProfile.liveLineUrl;
+  if (live && line) {
+    hls = Buffer.from(line, 'base64').toString('utf8');
+    if (hls.startsWith('//')) hls = 'https:' + hls;
+  }
+  return {
+    ok: true, room: 'huya:' + roomId, live: live && !!hls, status: live ? 2 : 4,
+    title: info.sIntroduction || '', viewers: info.lUserCount ? String(info.lUserCount) : '',
+    owner: info.sNick || '', avatar: info.sAvatar180 || '', cover: '',
+    qualities: hls ? [{ key: 'HD', label: '高清', hls }] : [],
+    defaultQuality: hls ? 'HD' : null,
+  };
+}
 function sendJson(res, body, status = 200) {
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -188,7 +225,7 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname === '/api/stream') {
     const room = (url.searchParams.get('room') || '').trim();
-    if (!/^[A-Za-z0-9_]{3,30}$/.test(room)) {
+    if (!/^[A-Za-z0-9_:]{3,40}$/.test(room)) {
       return sendJson(res, { ok: false, live: false, error: 'room 参数应为直播间数字 ID 或抖音号' }, 400);
     }
     try {
