@@ -99,7 +99,10 @@
   select.q option{color:#171716}
   .grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:16px}
   #stage.duo{display:grid; grid-template-columns:1fr 1fr; gap:16px}
-  @media (max-width:640px){ #stage.duo{gap:10px} }
+  #stage.multi{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+  @media (max-width:640px){
+    #stage.duo, #stage.multi{grid-template-columns:1fr; gap:12px}
+  }
   .grid .tile{border-radius:var(--r-md)}
   .grid .tile .ph .avatar{width:52px; height:52px; border-radius:18px; font-size:22px}
   .empty{
@@ -177,7 +180,7 @@
   </section>
   <p class="hint">
     绑定方法：在抖音 App 打开选手直播间 → 分享 → 复制链接，粘贴到对应选手的「绑定直播间」里，绑一次以后开播就能站内看（保存在本机浏览器）。
-    画面比抖音 App 慢十几秒属正常。默认全部静音，点喇叭只开一路声音。点直播格右下角「主屏」可放大到主屏，最多选 2 个人并排观看，再点一次取消；四角图标是全屏。
+    画面比抖音 App 慢十几秒属正常。默认全部静音，点喇叭只开一路声音。点直播格右下角「主屏」可放大到主屏，可多选：手机竖向依次排开，电脑两两并排；再点一次取消。四角图标是全屏。
   </p>
 </main>
 
@@ -209,7 +212,7 @@ try { bindings = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch(e) {}
 PLAYERS.forEach(p => { if (!bindings[p.id] && p.defaultRoom) bindings[p.id] = p.defaultRoom; });
 
 let mode = 'live';
-let focusIds = []; // 放大到主屏的选手 id，最多2个并排；空 = 伞兵置顶
+let focusIds = []; // 放大到主屏的选手 id，可多选；空 = 伞兵置顶
 const state = {}; // id -> {live, title, viewers, qualities, qualityKey, hls, error, checked}
 
 const ICON = {
@@ -260,7 +263,7 @@ function tileHTML(p){
       ${live && qOpts ? `<select class="q" data-quality="${p.id}">${qOpts}</select>` : ''}
       ${live ? `<button class="icon-btn" data-sound="${p.id}" title="开/关声音">${ICON.mute}</button>
                 <button class="icon-btn" data-full="${p.id}" title="全屏">${ICON.full}</button>` : ''}
-      <button class="focus-btn ${focusIds.includes(p.id)?'on':''}" data-focus="${p.id}" title="${focusIds.includes(p.id)?'取消主屏':'放大到主屏（最多选2个并排）'}">${focusIds.includes(p.id)?'已选':'主屏'}</button>
+      <button class="focus-btn ${focusIds.includes(p.id)?'on':''}" data-focus="${p.id}" title="${focusIds.includes(p.id)?'取消主屏':'放大到主屏（可多选）'}">${focusIds.includes(p.id)?'已选':'主屏'}</button>
       <button class="icon-btn" data-bind="${p.id}" title="绑定/更换直播间">${ICON.link}</button>
     </div>
   </div>`;
@@ -308,7 +311,7 @@ function render(){
     if (v && state[p.id] && state[p.id].live) keep[p.id] = v;
   });
   const stageEl = document.getElementById('stage');
-  stageEl.className = stage.length === 2 ? 'duo' : '';
+  stageEl.className = stage.length === 2 ? 'duo' : (stage.length >= 3 ? 'multi' : '');
   stageEl.innerHTML = stage.map(tileHTML).join('');
   const others = visibleOthers();
   document.getElementById('grid').innerHTML = others.map(tileHTML).join('');
@@ -441,7 +444,7 @@ function bindEvents(){
     el.onclick = () => {
       const id = el.dataset.focus;
       if (focusIds.includes(id)) focusIds = focusIds.filter(x => x !== id);
-      else { focusIds.push(id); if (focusIds.length > 2) focusIds.shift(); }
+      else { focusIds.push(id); }
       render();
       PLAYERS.forEach(p => { if (state[p.id] && state[p.id].live) attachStream(p); });
       document.getElementById('stage').scrollIntoView({behavior:'smooth', block:'start'});
