@@ -188,6 +188,7 @@ try { bindings = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch(e) {}
 PLAYERS.forEach(p => { if (!bindings[p.id] && p.defaultRoom) bindings[p.id] = p.defaultRoom; });
 
 let mode = 'live';
+let focusId = null; // 单个放大到主屏的选手 id，null = 伞兵置顶
 const state = {}; // id -> {live, title, viewers, qualities, qualityKey, hls, error, checked}
 
 const ICON = {
@@ -238,6 +239,7 @@ function tileHTML(p){
       ${live && qOpts ? `<select class="q" data-quality="${p.id}">${qOpts}</select>` : ''}
       ${live ? `<button class="icon-btn" data-sound="${p.id}" title="开/关声音">${ICON.mute}</button>
                 <button class="icon-btn" data-full="${p.id}" title="全屏">${ICON.full}</button>` : ''}
+      <button class="icon-btn ${focusId===p.id?'on':''}" data-focus="${p.id}" title="${focusId===p.id?'还原分屏':'放大到主屏'}">${ICON.full}</button>
       <button class="icon-btn" data-bind="${p.id}" title="绑定/更换直播间">${ICON.link}</button>
     </div>
   </div>`;
@@ -266,13 +268,17 @@ function rosterHTML(){
   }).join('');
 }
 
+function stagePlayer(){
+  return PLAYERS.find(p => p.id === focusId) || PLAYERS.find(p => p.pinned);
+}
 function visibleOthers(){
-  const others = PLAYERS.filter(p => !p.pinned);
+  const stage = stagePlayer();
+  const others = PLAYERS.filter(p => p.id !== stage.id);
   return mode === 'all' ? others : others.filter(p => state[p.id] && state[p.id].live);
 }
 
 function render(){
-  const pinned = PLAYERS.find(p => p.pinned);
+  const pinned = stagePlayer();
   // 保存正在播放的 video 节点，render 后搬回去，避免重建打断播放
   const keep = {};
   PLAYERS.forEach(p => {
@@ -405,6 +411,14 @@ function bindEvents(){
         video.play().catch(()=>{});
         el.classList.add('on'); el.innerHTML = ICON.sound;
       }
+    };
+  });
+  document.querySelectorAll('[data-focus]').forEach(el => {
+    el.onclick = () => {
+      focusId = (focusId === el.dataset.focus) ? null : el.dataset.focus;
+      render();
+      PLAYERS.forEach(p => { if (state[p.id] && state[p.id].live) attachStream(p); });
+      document.getElementById('stage').scrollIntoView({behavior:'smooth', block:'start'});
     };
   });
   document.querySelectorAll('[data-full]').forEach(el => {
