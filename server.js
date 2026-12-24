@@ -199,7 +199,7 @@ async function fetchHuya(roomId) {
   const qualities = [];
   const vs = info.tLiveStreamInfo && info.tLiveStreamInfo.vStreamInfo && info.tLiveStreamInfo.vStreamInfo.value;
   if (live && Array.isArray(vs)) {
-    const order = { TX: 0, HS: 1, AL: 2 };
+    const order = { HS: 0, TX: 1, AL: 2 };
     vs.slice().sort((a, b) => (order[a.sCdnType] ?? 9) - (order[b.sCdnType] ?? 9)).forEach((v, idx) => {
       if (v.sHlsUrl && v.sStreamName && v.sCdnType !== 'AL') {
         qualities.push({ key: 'L' + idx, label: '线路' + (idx + 1),
