@@ -102,7 +102,7 @@ function parseRoom(room, webRid) {
 const cache = new Map(); // webRid -> {at, data}
 async function fetchStreamCached(webRid) {
   const hit = cache.get(webRid);
-  if (hit && Date.now() - hit.at < 60000) return hit.data;
+  if (hit && Date.now() - hit.at < 120000) return hit.data;
   try {
     const data = await fetchStream(webRid);
     cache.set(webRid, { at: Date.now(), data });
@@ -124,12 +124,27 @@ async function fetchStream(webRid) {
   }
   throw lastErr;
 }
+let cookieCache = { at: 0, cookie: '' };
+async function getCookie(ua) {
+  if (cookieCache.cookie && Date.now() - cookieCache.at < 3600000) return cookieCache.cookie;
+  try {
+    const r = await fetch('https://www.douyin.com/', { headers: { 'User-Agent': ua }, redirect: 'manual' });
+    const sc = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
+    const cookie = sc.map((c) => c.split(';')[0]).join('; ');
+    if (cookie) cookieCache = { at: Date.now(), cookie };
+    return cookie;
+  } catch (e) { return ''; }
+}
 async function fetchStreamOnce(webRid, ua) {
+  const cookie = await getCookie(ua);
   const resp = await fetch(`https://live.douyin.com/${webRid}`, {
     headers: {
       'User-Agent': ua,
       Referer: 'https://live.douyin.com/',
       'Accept-Language': 'zh-CN,zh;q=0.9',
+      Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+      'Upgrade-Insecure-Requests': '1',
+      ...(cookie ? { Cookie: cookie } : {}),
     },
     redirect: 'follow',
   });
