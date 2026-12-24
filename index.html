@@ -94,6 +94,8 @@
   }
   select.q option{color:#171716}
   .grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:16px}
+  #stage.duo{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+  @media (max-width:640px){ #stage.duo{gap:10px} }
   .grid .tile{border-radius:var(--r-md)}
   .grid .tile .ph .avatar{width:52px; height:52px; border-radius:18px; font-size:22px}
   .empty{
@@ -156,7 +158,7 @@
   </section>
   <p class="hint">
     绑定方法：在抖音 App 打开选手直播间 → 分享 → 复制链接，粘贴到对应选手的「绑定直播间」里，绑一次以后开播就能站内看（保存在本机浏览器）。
-    画面比抖音 App 慢十几秒属正常。默认全部静音，点喇叭只开一路声音。
+    画面比抖音 App 慢十几秒属正常。默认全部静音，点喇叭只开一路声音。点直播格右下角展开图标可放大到主屏，最多选 2 个人并排观看，再点一次取消。
   </p>
 </main>
 
@@ -188,7 +190,7 @@ try { bindings = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch(e) {}
 PLAYERS.forEach(p => { if (!bindings[p.id] && p.defaultRoom) bindings[p.id] = p.defaultRoom; });
 
 let mode = 'live';
-let focusId = null; // 单个放大到主屏的选手 id，null = 伞兵置顶
+let focusIds = []; // 放大到主屏的选手 id，最多2个并排；空 = 伞兵置顶
 const state = {}; // id -> {live, title, viewers, qualities, qualityKey, hls, error, checked}
 
 const ICON = {
@@ -239,7 +241,7 @@ function tileHTML(p){
       ${live && qOpts ? `<select class="q" data-quality="${p.id}">${qOpts}</select>` : ''}
       ${live ? `<button class="icon-btn" data-sound="${p.id}" title="开/关声音">${ICON.mute}</button>
                 <button class="icon-btn" data-full="${p.id}" title="全屏">${ICON.full}</button>` : ''}
-      <button class="icon-btn ${focusId===p.id?'on':''}" data-focus="${p.id}" title="${focusId===p.id?'还原分屏':'放大到主屏'}">${ICON.full}</button>
+      <button class="icon-btn ${focusIds.includes(p.id)?'on':''}" data-focus="${p.id}" title="${focusIds.includes(p.id)?'取消主屏':'放大到主屏（最多选2个并排）'}">${ICON.full}</button>
       <button class="icon-btn" data-bind="${p.id}" title="绑定/更换直播间">${ICON.link}</button>
     </div>
   </div>`;
@@ -268,24 +270,27 @@ function rosterHTML(){
   }).join('');
 }
 
-function stagePlayer(){
-  return PLAYERS.find(p => p.id === focusId) || PLAYERS.find(p => p.pinned);
+function stagePlayers(){
+  const sel = focusIds.map(id => PLAYERS.find(p => p.id === id)).filter(Boolean);
+  return sel.length ? sel : [PLAYERS.find(p => p.pinned)];
 }
 function visibleOthers(){
-  const stage = stagePlayer();
-  const others = PLAYERS.filter(p => p.id !== stage.id);
+  const stageIds = stagePlayers().map(p => p.id);
+  const others = PLAYERS.filter(p => !stageIds.includes(p.id));
   return mode === 'all' ? others : others.filter(p => state[p.id] && state[p.id].live);
 }
 
 function render(){
-  const pinned = stagePlayer();
+  const stage = stagePlayers();
   // 保存正在播放的 video 节点，render 后搬回去，避免重建打断播放
   const keep = {};
   PLAYERS.forEach(p => {
     const v = document.getElementById('video-' + p.id);
     if (v && state[p.id] && state[p.id].live) keep[p.id] = v;
   });
-  document.getElementById('stage').innerHTML = tileHTML(pinned);
+  const stageEl = document.getElementById('stage');
+  stageEl.className = stage.length === 2 ? 'duo' : '';
+  stageEl.innerHTML = stage.map(tileHTML).join('');
   const others = visibleOthers();
   document.getElementById('grid').innerHTML = others.map(tileHTML).join('');
   document.getElementById('emptyTip').style.display =
@@ -415,7 +420,9 @@ function bindEvents(){
   });
   document.querySelectorAll('[data-focus]').forEach(el => {
     el.onclick = () => {
-      focusId = (focusId === el.dataset.focus) ? null : el.dataset.focus;
+      const id = el.dataset.focus;
+      if (focusIds.includes(id)) focusIds = focusIds.filter(x => x !== id);
+      else { focusIds.push(id); if (focusIds.length > 2) focusIds.shift(); }
       render();
       PLAYERS.forEach(p => { if (state[p.id] && state[p.id].live) attachStream(p); });
       document.getElementById('stage').scrollIntoView({behavior:'smooth', block:'start'});
