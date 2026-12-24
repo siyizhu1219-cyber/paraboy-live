@@ -203,7 +203,7 @@ async function fetchHuya(roomId) {
     vs.slice().sort((a, b) => (order[a.sCdnType] ?? 9) - (order[b.sCdnType] ?? 9)).forEach((v, idx) => {
       if (v.sHlsUrl && v.sStreamName && v.sCdnType !== 'AL') {
         qualities.push({ key: 'L' + idx, label: '线路' + (idx + 1),
-          hls: `/api/hls?room=huya:${roomId}&line=${idx}`, raw: `${httpsify(v.sHlsUrl)}/${v.sStreamName}.${v.sHlsUrlSuffix || 'm3u8'}?${v.sHlsAntiCode || ''}` });
+          hls: `${httpsify(v.sHlsUrl)}/${v.sStreamName}.${v.sHlsUrlSuffix || 'm3u8'}?${v.sHlsAntiCode || ''}`, raw: `${httpsify(v.sHlsUrl)}/${v.sStreamName}.${v.sHlsUrlSuffix || 'm3u8'}?${v.sHlsAntiCode || ''}` });
       }
     });
   }
