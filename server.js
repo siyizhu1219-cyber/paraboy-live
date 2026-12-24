@@ -196,17 +196,29 @@ async function fetchHuya(roomId) {
   const live = ri.eLiveStatus === 2;
   const info = ri.tLiveInfo || {};
   let hls = '';
+  const qualities = [];
+  const vs = info.tLiveStreamInfo && info.tLiveStreamInfo.vStreamInfo && info.tLiveStreamInfo.vStreamInfo.value;
+  if (live && Array.isArray(vs)) {
+    vs.forEach((v, idx) => {
+      if (v.sHlsUrl && v.sStreamName) {
+        qualities.push({ key: 'L' + idx, label: '线路' + (idx + 1),
+          hls: `${httpsify(v.sHlsUrl)}/${v.sStreamName}.${v.sHlsUrlSuffix || 'm3u8'}?${v.sHlsAntiCode || ''}` });
+      }
+    });
+  }
   const line = data.roomProfile && data.roomProfile.liveLineUrl;
-  if (live && line) {
+  if (live && line && !qualities.length) {
     hls = Buffer.from(line, 'base64').toString('utf8');
     if (hls.startsWith('//')) hls = 'https:' + hls;
+    qualities.push({ key: 'HD', label: '高清', hls });
   }
+  hls = qualities.length ? qualities[0].hls : '';
   return {
     ok: true, room: 'huya:' + roomId, live: live && !!hls, status: live ? 2 : 4,
     title: info.sIntroduction || '', viewers: info.lUserCount ? String(info.lUserCount) : '',
     owner: info.sNick || '', avatar: info.sAvatar180 || '', cover: '',
-    qualities: hls ? [{ key: 'HD', label: '高清', hls }] : [],
-    defaultQuality: hls ? 'HD' : null,
+    qualities,
+    defaultQuality: qualities.length ? qualities[0].key : null,
   };
 }
 function sendJson(res, body, status = 200) {

@@ -174,7 +174,7 @@
   </section>
   <div class="hint">
     <span><b>主屏</b>　点直播格右下角「主屏」放大观看，可多选：手机竖向依次排开，电脑两两并排；再点一次取消。</span>
-    <span><b>声音</b>　默认全部静音，点喇叭只开一路声音。</span>
+    <span><b>声音</b>　默认全部静音，每一路可单独点喇叭开关，多路可同时出声。</span>
     <span><b>全屏</b>　点四角图标进入全屏。</span>
     <span><b>延迟</b>　画面比抖音 App 慢十几秒，属正常现象。</span>
   </div>
@@ -210,7 +210,7 @@ PLAYERS.forEach(p => { if (p.defaultRoom) bindings[p.id] = p.defaultRoom; });
 
 let mode = 'live';
 let focusIds = [];
-let soundId = null; // 当前开声音的选手 id // 放大到主屏的选手 id，可多选；空 = 伞兵置顶
+const soundOn = new Set(); // 开声音的选手 id，可多路同时 // 放大到主屏的选手 id，可多选；空 = 伞兵置顶
 const state = {}; // id -> {live, title, viewers, qualities, qualityKey, hls, error, checked}
 
 const ICON = {
@@ -258,7 +258,7 @@ function tileHTML(p){
       ${p.pinned ? '<span class="pin">置顶</span>' : ''}
       <span class="dot ${live?'live':''}"><i></i>${live?'直播中':'未开播'}</span>
       ${live && qOpts ? `<select class="q" data-quality="${p.id}">${qOpts}</select>` : ''}
-      ${live ? `<button class="icon-btn" data-sound="${p.id}" title="开/关声音">${soundId===p.id?ICON.sound:ICON.mute}</button>
+      ${live ? `<button class="icon-btn" data-sound="${p.id}" title="开/关声音">${soundOn.has(p.id)?ICON.sound:ICON.mute}</button>
                 <button class="icon-btn" data-full="${p.id}" title="全屏">${ICON.full}</button>` : ''}
       <button class="focus-btn ${focusIds.includes(p.id)?'on':''}" data-focus="${p.id}" title="${focusIds.includes(p.id)?'取消主屏':'放大到主屏（可多选）'}">${focusIds.includes(p.id)?'已选':'主屏'}</button>
     </div>
@@ -338,6 +338,15 @@ function attachStream(p){
   } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
     video.src = q.hls;
     video.play().catch(()=>{});
+    video.onerror = () => {
+      const qs = st.qualities || [];
+      const idx = qs.findIndex(x => x.key === st.qualityKey);
+      if (qs.length > 1 && idx >= 0 && idx < qs.length - 1) {
+        st.qualityKey = qs[idx + 1].key;
+        st.attachedUrl = null;
+        attachStream(p);
+      }
+    };
   }
 }
 
@@ -393,14 +402,10 @@ function bindEvents(){
   document.querySelectorAll('[data-sound]').forEach(el => {
     el.onclick = () => {
       const id = el.dataset.sound;
-      soundId = (soundId === id) ? null : id;
-      PLAYERS.forEach(p => {
-        const v = document.getElementById('video-' + p.id);
-        if (v) { v.muted = (p.id !== soundId); if (!v.muted) v.play().catch(()=>{}); }
-      });
-      document.querySelectorAll('[data-sound]').forEach(b => {
-        b.innerHTML = (b.dataset.sound === soundId) ? ICON.sound : ICON.mute;
-      });
+      if (soundOn.has(id)) soundOn.delete(id); else soundOn.add(id);
+      const v = document.getElementById('video-' + id);
+      if (v) { v.muted = !soundOn.has(id); if (!v.muted) v.play().catch(()=>{}); }
+      el.innerHTML = soundOn.has(id) ? ICON.sound : ICON.mute;
     };
   });
   document.querySelectorAll('[data-full]').forEach(el => {
