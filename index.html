@@ -163,19 +163,19 @@
 const API_BASE = '';
 
 const PLAYERS = [
-  { id:'paraboy', team:'JDG', color:'var(--jdg)', name:'伞兵', alias:'Paraboy', douyinId:'Sanbing0212', pinned:true,
+  { id:'paraboy', team:'JDG', color:'var(--jdg)', name:'伞兵', alias:'Paraboy', douyinId:'Sanbing0212', defaultRoom:'Sanbing0212', pinned:true,
     home:'https://www.douyin.com/user/MS4wLjABAAAAbhfEem5lJ5GUAS4t34vyNz_Y9RjOT86-sVZCICh2MKs' },
-  { id:'gap', team:'JDG', color:'var(--jdg)', name:'导师', alias:'Gap', douyinId:'dyfghmauawnn',
+  { id:'gap', team:'JDG', color:'var(--jdg)', name:'导师', alias:'Gap', douyinId:'dyfghmauawnn', defaultRoom:'dyfghmauawnn',
     home:'https://www.douyin.com/user/MS4wLjABAAAA7gmwKBSUR2KVcZI7qUOKb1mM72oImoXze-TEWlhTR9M' },
-  { id:'jimmy', team:'TT', color:'var(--tt)', name:'Jimmy', alias:'居米', douyinId:'23543206226',
+  { id:'jimmy', team:'TT', color:'var(--tt)', name:'Jimmy', alias:'居米', douyinId:'23543206226', defaultRoom:'23543206226',
     home:'https://www.douyin.com/user/MS4wLjABAAAAormpM7BkP-ESuGNXegiYeC-_A7uGAN_xNO6A9e2UHHwnN3-0lSU2dBK6AN43JwoN' },
-  { id:'siting', team:'TT', color:'var(--tt)', name:'思婷', alias:'', douyinId:'YYW06329',
+  { id:'siting', team:'TT', color:'var(--tt)', name:'思婷', alias:'', douyinId:'YYW06329', defaultRoom:'YYW06329',
     home:'https://www.douyin.com/user/MS4wLjABAAAAIM8aqNpdmrPm7rSbL36uFDoqq31skDpM0Tkl4zKHD2lQI-fHEur1GfTOE66Iqw2H' },
   { id:'ajie', team:'TT', color:'var(--tt)', name:'阿杰', alias:'', douyinId:'TT_TTAJ', defaultRoom:'222448572473',
     home:'https://live.douyin.com/222448572473' },
-  { id:'order', team:'RSG', color:'var(--rsg)', name:'Order', alias:'令', douyinId:'Linger2002',
+  { id:'order', team:'RSG', color:'var(--rsg)', name:'Order', alias:'令', douyinId:'Linger2002', defaultRoom:'Linger2002',
     home:'https://www.douyin.com/user/MS4wLjABAAAAejxAt8f7NzIqP3JKcFwYKlzzaWBDI66uIODCn2pSzdfAmysYzhljEHGBpFmY-Zbe' },
-  { id:'kuku', team:'酷', color:'var(--solo)', name:'酷酷', alias:'Coolboy', douyinId:'KuKu0607',
+  { id:'kuku', team:'酷', color:'var(--solo)', name:'酷酷', alias:'Coolboy', douyinId:'KuKu0607', defaultRoom:'KuKu0607',
     home:'https://www.douyin.com/user/MS4wLjABAAAAwNDVka9yyCyZ3phx55dH9VZf2jWQe-e2sg_zrgAAYp8' },
 ];
 
@@ -197,7 +197,7 @@ const ICON = {
 function esc(s){ return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function saveBindings(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(bindings)); }catch(e){} }
 function parseRoomId(text){
-  const m = String(text||'').match(/live\.douyin\.com\/(\d{5,20})/) || String(text||'').match(/^\s*(\d{5,20})\s*$/);
+  const m = String(text||'').match(/live\.douyin\.com\/([A-Za-z0-9_]{3,30})/) || String(text||'').match(/^\s*([A-Za-z0-9_]{3,30})\s*$/);
   return m ? m[1] : null;
 }
 

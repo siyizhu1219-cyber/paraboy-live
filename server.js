@@ -138,8 +138,8 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname === '/api/stream') {
     const room = (url.searchParams.get('room') || '').trim();
-    if (!/^\d{5,20}$/.test(room)) {
-      return sendJson(res, { ok: false, live: false, error: 'room 参数应为直播间数字 ID' }, 400);
+    if (!/^[A-Za-z0-9_]{3,30}$/.test(room)) {
+      return sendJson(res, { ok: false, live: false, error: 'room 参数应为直播间数字 ID 或抖音号' }, 400);
     }
     try {
       return sendJson(res, await fetchStreamCached(room));
