@@ -104,7 +104,8 @@ const FALLBACKS = (process.env.FALLBACKS || 'https://paraboy-api.onrender.com,ht
 const cache = new Map(); // webRid -> {at, data}
 async function fetchStreamCached(webRid) {
   const hit = cache.get(webRid);
-  if (hit && Date.now() - hit.at < 120000) return hit.data;
+  const ttl = webRid.startsWith('huya:') ? 20000 : 120000;
+  if (hit && Date.now() - hit.at < ttl) return hit.data;
   try {
     const data = await fetchStream(webRid);
     cache.set(webRid, { at: Date.now(), data });
