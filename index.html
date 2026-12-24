@@ -124,7 +124,10 @@
     flex:1; min-width:0; font:inherit; font-size:13.5px; padding:10px 14px; border-radius:14px;
     border:1px solid var(--border); background:var(--bg); color:var(--text); outline:none;
   }
-  .hint{max-width:1440px; margin:16px auto 0; color:var(--muted); font-size:12.5px; line-height:1.7}
+  .hint{margin:22px 0 6px; padding:16px 18px; background:var(--surface); border:1px solid var(--border);
+    border-radius:20px; color:var(--muted); font-size:13px; line-height:1.9}
+  .hint b{color:var(--text); font-weight:650}
+  .hint span{display:block}
   @media (max-width:900px){ .grid{grid-template-columns:repeat(2,1fr)} }
   @media (max-width:560px){
     .grid{grid-template-columns:1fr 1fr; gap:10px}
@@ -172,9 +175,12 @@
     <h2>选手名单</h2>
     <div id="roster"></div>
   </section>
-  <p class="hint">
-    画面比抖音 App 慢十几秒属正常。默认全部静音，点喇叭只开一路声音。点直播格右下角「主屏」可放大到主屏，可多选：手机竖向依次排开，电脑两两并排；再点一次取消。四角图标是全屏。
-  </p>
+  <div class="hint">
+    <span><b>主屏</b>　点直播格右下角「主屏」放大观看，可多选：手机竖向依次排开，电脑两两并排；再点一次取消。</span>
+    <span><b>声音</b>　默认全部静音，点喇叭只开一路声音。</span>
+    <span><b>全屏</b>　点四角图标进入全屏。</span>
+    <span><b>延迟</b>　画面比抖音 App 慢十几秒，属正常现象。</span>
+  </div>
 </main>
 
 <script>
@@ -183,19 +189,19 @@
 const API_BASE = '';
 
 const PLAYERS = [
-  { id:'paraboy', team:'JDG', color:'var(--jdg)', name:'伞兵', alias:'Paraboy', douyinId:'Sanbing0212', defaultRoom:'Sanbing0212', pinned:true,
+  { id:'paraboy', avatar:'https://p26.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-i-0813c001_okz5ADCHICqXOEhYoteBA8EABNzaIgVKAMAAfy.jpeg?from=3067671334', team:'JDG', color:'var(--jdg)', name:'伞兵', alias:'Paraboy', douyinId:'Sanbing0212', defaultRoom:'Sanbing0212', pinned:true,
     home:'https://www.douyin.com/user/MS4wLjABAAAAbhfEem5lJ5GUAS4t34vyNz_Y9RjOT86-sVZCICh2MKs' },
-  { id:'gap', team:'JDG', color:'var(--jdg)', name:'导师', alias:'Gap', douyinId:'dyfghmauawnn', defaultRoom:'dyfghmauawnn',
+  { id:'gap', avatar:'https://p11.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-avt-0015_d8b7bdea66250198e2f5d0a13a94a2a6.jpeg?from=3067671334', team:'JDG', color:'var(--jdg)', name:'导师', alias:'Gap', douyinId:'dyfghmauawnn', defaultRoom:'dyfghmauawnn',
     home:'https://www.douyin.com/user/MS4wLjABAAAA7gmwKBSUR2KVcZI7qUOKb1mM72oImoXze-TEWlhTR9M' },
-  { id:'jimmy', team:'TT', color:'var(--tt)', name:'Jimmy', alias:'居米', douyinId:'23543206226', defaultRoom:'23543206226',
+  { id:'jimmy', avatar:'https://p3.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-avt-0015_150b84561ebe7354f88cf3a3b3529130.jpeg?from=3067671334', team:'TT', color:'var(--tt)', name:'Jimmy', alias:'居米', douyinId:'23543206226', defaultRoom:'23543206226',
     home:'https://www.douyin.com/user/MS4wLjABAAAAormpM7BkP-ESuGNXegiYeC-_A7uGAN_xNO6A9e2UHHwnN3-0lSU2dBK6AN43JwoN' },
-  { id:'siting', team:'TT', color:'var(--tt)', name:'思婷', alias:'', douyinId:'YYW06329', defaultRoom:'YYW06329',
+  { id:'siting', avatar:'https://p3.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-avt-0015_f6daaeab4c0ed8787ba5ca893b2ae6d4.jpeg?from=3067671334', team:'TT', color:'var(--tt)', name:'思婷', alias:'', douyinId:'YYW06329', defaultRoom:'YYW06329',
     home:'https://www.douyin.com/user/MS4wLjABAAAAIM8aqNpdmrPm7rSbL36uFDoqq31skDpM0Tkl4zKHD2lQI-fHEur1GfTOE66Iqw2H' },
-  { id:'ajie', team:'TT', color:'var(--tt)', name:'阿杰', alias:'', douyinId:'TT_TTAJ', defaultRoom:'222448572473',
+  { id:'ajie', avatar:'https://p11.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-avt-0015_7dd37eddb800a4e95c2b6da2b732fc43.jpeg?from=3067671334', team:'TT', color:'var(--tt)', name:'阿杰', alias:'', douyinId:'TT_TTAJ', defaultRoom:'222448572473',
     home:'https://live.douyin.com/222448572473' },
-  { id:'order', team:'RSG', color:'var(--rsg)', name:'Order', alias:'令', douyinId:'Linger2002', defaultRoom:'Linger2002',
+  { id:'order', avatar:'https://p11.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-avt-0015_ea599c111afb2be83e78e81d37be626a.jpeg?from=3067671334', team:'RSG', color:'var(--rsg)', name:'Order', alias:'令', douyinId:'Linger2002', defaultRoom:'Linger2002',
     home:'https://www.douyin.com/user/MS4wLjABAAAAejxAt8f7NzIqP3JKcFwYKlzzaWBDI66uIODCn2pSzdfAmysYzhljEHGBpFmY-Zbe' },
-  { id:'kuku', team:'酷', color:'var(--solo)', name:'酷酷', alias:'Coolboy', douyinId:'KuKu0607', defaultRoom:'KuKu0607',
+  { id:'kuku', avatar:'https://p11.douyinpic.com/aweme/720x720/aweme-avatar/tos-cn-avt-0015_dc7ba8d437de132f5ebe2428b9f9900d.jpeg?from=3067671334', team:'酷', color:'var(--solo)', name:'酷酷', alias:'Coolboy', douyinId:'KuKu0607', defaultRoom:'KuKu0607',
     home:'https://www.douyin.com/user/MS4wLjABAAAAwNDVka9yyCyZ3phx55dH9VZf2jWQe-e2sg_zrgAAYp8' },
 ];
 
@@ -221,8 +227,9 @@ function parseRoomId(text){
 
 function avatarHTML(p, cls){
   const st = state[p.id] || {};
-  return st.avatar
-    ? `<img class="${cls}" src="${esc(st.avatar)}" alt="${esc(p.name)}" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=\'chip\' style=\'background:${p.color}\'>${esc(p.team)}</span>'">`
+  const av = st.avatar || p.avatar;
+  return av
+    ? `<img class="${cls}" src="${esc(av)}" alt="${esc(p.name)}" referrerpolicy="no-referrer" onerror="this.outerHTML='<span class=\'chip\' style=\'background:${p.color}\'>${esc(p.team)}</span>'">`
     : `<span class="chip" style="background:${p.color}">${esc(p.team)}</span>`;
 }
 function tileHTML(p){
@@ -238,7 +245,7 @@ function tileHTML(p){
   <div class="tile" id="tile-${p.id}">
     <video id="video-${p.id}" muted playsinline ${live?'':'style="display:none"'}></video>
     ${live ? '' : `<div class="ph">
-      ${st.avatar ? `<img class="avatar" src="${esc(st.avatar)}" alt="${esc(p.name)}" referrerpolicy="no-referrer">` : `<div class="avatar" style="background:${p.color}">${esc(p.name[0])}</div>`}
+      ${(st.avatar||p.avatar) ? `<img class="avatar" src="${esc(st.avatar||p.avatar)}" alt="${esc(p.name)}" referrerpolicy="no-referrer">` : `<div class="avatar" style="background:${p.color}">${esc(p.name[0])}</div>`}
       <div class="msg">${bound ? (st.checked ? '还没开播' : '正在检查开播状态…') : '还没绑定直播间，绑一次就能站内看'}</div>
     </div>`}
     <div class="bar">

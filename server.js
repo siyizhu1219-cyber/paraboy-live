@@ -102,16 +102,32 @@ function parseRoom(room, webRid) {
 const cache = new Map(); // webRid -> {at, data}
 async function fetchStreamCached(webRid) {
   const hit = cache.get(webRid);
-  if (hit && Date.now() - hit.at < 45000) return hit.data;
-  const data = await fetchStream(webRid);
-  cache.set(webRid, { at: Date.now(), data });
-  return data;
+  if (hit && Date.now() - hit.at < 60000) return hit.data;
+  try {
+    const data = await fetchStream(webRid);
+    cache.set(webRid, { at: Date.now(), data });
+    return data;
+  } catch (e) {
+    if (hit) return hit.data; // 抖音限流时先用上次结果
+    throw e;
+  }
 }
 
+const UAS = [UA,
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'];
 async function fetchStream(webRid) {
+  let lastErr;
+  for (const ua of UAS) {
+    try { return await fetchStreamOnce(webRid, ua); }
+    catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+async function fetchStreamOnce(webRid, ua) {
   const resp = await fetch(`https://live.douyin.com/${webRid}`, {
     headers: {
-      'User-Agent': UA,
+      'User-Agent': ua,
       Referer: 'https://live.douyin.com/',
       'Accept-Language': 'zh-CN,zh;q=0.9',
     },
