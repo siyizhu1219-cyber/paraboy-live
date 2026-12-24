@@ -282,9 +282,14 @@ const server = http.createServer(async (req, res) => {
       if (!/(^|\.)huya\.com$/.test(u.hostname)) return sendJson(res, { ok: false, error: 'bad host' }, 400);
       const r = await fetch(u.href, { headers: { 'User-Agent': UA } });
       if (!r.ok) return sendJson(res, { ok: false, error: 'seg http ' + r.status }, 502);
-      const buf = Buffer.from(await r.arrayBuffer());
       res.writeHead(200, { 'Content-Type': 'video/mp2t', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
-      return res.end(buf);
+      const reader = r.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        res.write(Buffer.from(value));
+      }
+      return res.end();
     } catch (e) {
       return sendJson(res, { ok: false, error: String((e && e.message) || e) }, 502);
     }
