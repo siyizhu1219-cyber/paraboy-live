@@ -99,6 +99,8 @@ function parseRoom(room, webRid) {
   };
 }
 
+const FALLBACKS = (process.env.FALLBACKS || 'https://paraboy-api.onrender.com,https://paraboy-api2.onrender.com')
+  .split(',').map((x) => x.trim()).filter(Boolean);
 const cache = new Map(); // webRid -> {at, data}
 async function fetchStreamCached(webRid) {
   const hit = cache.get(webRid);
@@ -108,7 +110,15 @@ async function fetchStreamCached(webRid) {
     cache.set(webRid, { at: Date.now(), data });
     return data;
   } catch (e) {
-    if (hit) return hit.data; // 抖音限流时先用上次结果
+    // 本机 IP 被抖音限流时，借备用机房出口解析
+    for (const base of FALLBACKS) {
+      try {
+        const r = await fetch(`${base}/api/stream?room=${webRid}&via=1`);
+        const data = await r.json();
+        if (data && data.ok) { cache.set(webRid, { at: Date.now(), data }); return data; }
+      } catch (e2) {}
+    }
+    if (hit) return hit.data;
     throw e;
   }
 }
@@ -182,6 +192,10 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, { ok: false, live: false, error: 'room 参数应为直播间数字 ID 或抖音号' }, 400);
     }
     try {
+      if (url.searchParams.get('via')) {
+        const data = await fetchStream(room);
+        return sendJson(res, data);
+      }
       return sendJson(res, await fetchStreamCached(room));
     } catch (e) {
       return sendJson(res, { ok: false, live: false, room, error: String((e && e.message) || e) }, 502);
