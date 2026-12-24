@@ -194,8 +194,8 @@ async function fetchHuya(roomId) {
   }
   if (!data) throw new Error('huya parse failed');
   const ri = data.roomInfo || {};
-  const live = ri.eLiveStatus === 2;
   const info = ri.tLiveInfo || {};
+  const live = ri.eLiveStatus === 2 && !/重播/.test(info.sIntroduction || '');
   let hls = '';
   const qualities = [];
   const vs = info.tLiveStreamInfo && info.tLiveStreamInfo.vStreamInfo && info.tLiveStreamInfo.vStreamInfo.value;
