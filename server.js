@@ -203,7 +203,7 @@ async function fetchHuya(roomId) {
     vs.slice().sort((a, b) => (order[a.sCdnType] ?? 9) - (order[b.sCdnType] ?? 9)).forEach((v, idx) => {
       if (v.sHlsUrl && v.sStreamName && v.sCdnType !== 'AL') {
         qualities.push({ key: 'L' + idx, label: '线路' + (idx + 1),
-          hls: `${httpsify(v.sHlsUrl)}/${v.sStreamName}.${v.sHlsUrlSuffix || 'm3u8'}?${v.sHlsAntiCode || ''}` });
+          hls: `/api/hls?room=huya:${roomId}&line=${idx}`, raw: `${httpsify(v.sHlsUrl)}/${v.sStreamName}.${v.sHlsUrlSuffix || 'm3u8'}?${v.sHlsAntiCode || ''}` });
       }
     });
   }
@@ -249,6 +249,44 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, await fetchStreamCached(room));
     } catch (e) {
       return sendJson(res, { ok: false, live: false, room, error: String((e && e.message) || e) }, 502);
+    }
+  }
+
+  if (url.pathname === '/api/hls') {
+    const room = (url.searchParams.get('room') || '').trim();
+    const line = parseInt(url.searchParams.get('line') || '0', 10);
+    try {
+      const data = await fetchStreamCached(room);
+      const q = (data.qualities || [])[line] || (data.qualities || [])[0];
+      if (!q || !q.raw) return sendJson(res, { ok: false, error: 'no stream' }, 404);
+      const r = await fetch(q.raw, { headers: { 'User-Agent': UA } });
+      if (!r.ok) return sendJson(res, { ok: false, error: 'hls http ' + r.status }, 502);
+      let text = await r.text();
+      const base = new URL(q.raw);
+      text = text.split('\n').map((ln) => {
+        const t = ln.trim();
+        if (!t || t.startsWith('#')) return ln;
+        const seg = new URL(t, base).href;
+        return '/api/seg?u=' + encodeURIComponent(seg);
+      }).join('\n');
+      res.writeHead(200, { 'Content-Type': 'application/vnd.apple.mpegurl', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
+      return res.end(text);
+    } catch (e) {
+      return sendJson(res, { ok: false, error: String((e && e.message) || e) }, 502);
+    }
+  }
+
+  if (url.pathname === '/api/seg') {
+    try {
+      const u = new URL(url.searchParams.get('u') || '');
+      if (!/(^|\.)huya\.com$/.test(u.hostname)) return sendJson(res, { ok: false, error: 'bad host' }, 400);
+      const r = await fetch(u.href, { headers: { 'User-Agent': UA } });
+      if (!r.ok) return sendJson(res, { ok: false, error: 'seg http ' + r.status }, 502);
+      const buf = Buffer.from(await r.arrayBuffer());
+      res.writeHead(200, { 'Content-Type': 'video/mp2t', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
+      return res.end(buf);
+    } catch (e) {
+      return sendJson(res, { ok: false, error: String((e && e.message) || e) }, 502);
     }
   }
 
