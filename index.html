@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>和平精英直播间</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<style>
+  :root{
+    --bg:#f2f2f0; --surface:#fbfbfa; --surface2:#ececea;
+    --text:#1c1c1a; --muted:#8a8a85; --border:#e2e2de;
+    --ink:#171716; --on-ink:#f5f5f2; --live:#d9554d;
+    --jdg:#b5566b; --tt:#5b7fa6; --rsg:#a8894e; --solo:#7d9179;
+    --r-lg:28px; --r-md:20px; --r-sm:14px;
+    --shadow:0 10px 34px rgba(30,30,28,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#141413; --surface:#1e1e1c; --surface2:#292927;
+      --text:#f0f0ec; --muted:#9a9a94; --border:#30302c;
+      --ink:#f0f0ec; --on-ink:#171716; --live:#e0655e;
+      --shadow:0 10px 34px rgba(0,0,0,.35);
+    }
+  }
+  *{box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--text); min-height:100vh;
+    padding:20px clamp(14px,3vw,36px) 40px;
+  }
+  header{display:flex; align-items:center; gap:14px; flex-wrap:wrap; max-width:1440px; margin:0 auto 18px}
+  .logo{
+    width:46px; height:46px; border-radius:16px; background:var(--ink); color:var(--on-ink);
+    display:grid; place-items:center; font-weight:700; font-size:19px; letter-spacing:.5px;
+  }
+  h1{font-size:21px; font-weight:650; letter-spacing:.4px}
+  .sub{color:var(--muted); font-size:12.5px; margin-top:2px}
+  .spacer{flex:1}
+  .seg{display:flex; background:var(--surface2); border-radius:999px; padding:4px; gap:2px}
+  .seg button{
+    border:0; background:transparent; color:var(--muted); font:inherit; font-size:13.5px;
+    padding:7px 16px; border-radius:999px; cursor:pointer; transition:.18s;
+  }
+  .seg button.on{background:var(--surface); color:var(--text); box-shadow:0 2px 8px rgba(0,0,0,.08); font-weight:600}
+  .btn{
+    border:0; background:var(--ink); color:var(--on-ink); font:inherit; font-size:13.5px; font-weight:600;
+    padding:10px 18px; border-radius:999px; cursor:pointer; transition:.18s;
+  }
+  .btn:active{transform:scale(.97)}
+  .btn.ghost{background:var(--surface); color:var(--text); border:1px solid var(--border)}
+  main{max-width:1440px; margin:0 auto}
+  /* 舞台：伞兵置顶大板块 */
+  .tile{
+    position:relative; background:#101010; border-radius:var(--r-lg); overflow:hidden;
+    box-shadow:var(--shadow); aspect-ratio:16/9;
+  }
+  .tile video{width:100%; height:100%; object-fit:contain; background:#101010; display:block}
+  .tile .ph{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:12px; color:#cfcfc9; text-align:center; padding:20px;
+    background:radial-gradient(120% 130% at 50% 0%, #262624 0%, #141413 70%);
+  }
+  .tile .ph .avatar{
+    width:72px; height:72px; border-radius:24px; display:grid; place-items:center;
+    font-size:30px; font-weight:700; color:#fff;
+  }
+  .tile .ph .msg{font-size:14px; color:#a9a9a2}
+  .bar{
+    position:absolute; left:12px; right:12px; bottom:12px; display:flex; align-items:center; gap:8px;
+    background:rgba(18,18,17,.55); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    border:1px solid rgba(255,255,255,.09); border-radius:18px; padding:8px 10px; color:#f2f2ee;
+  }
+  .chip{
+    flex:none; font-size:11px; font-weight:700; letter-spacing:.6px; padding:4px 9px;
+    border-radius:10px; color:#fff;
+  }
+  .who{min-width:0; flex:1}
+  .who .nm{font-size:14.5px; font-weight:650; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .who .meta{font-size:11.5px; color:#b9b9b2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .dot{flex:none; display:inline-flex; align-items:center; gap:5px; font-size:11.5px; color:#b9b9b2}
+  .dot i{width:7px; height:7px; border-radius:50%; background:#6d6d66; display:block}
+  .dot.live{color:#f0a49e} .dot.live i{background:var(--live); box-shadow:0 0 0 4px rgba(217,85,77,.22)}
+  .pin{flex:none; font-size:11px; font-weight:700; color:#171716; background:#e8e3d3; padding:4px 9px; border-radius:10px}
+  .icon-btn{
+    flex:none; width:36px; height:36px; border-radius:13px; border:0; cursor:pointer;
+    background:rgba(255,255,255,.12); color:#f2f2ee; display:grid; place-items:center; transition:.15s;
+  }
+  .icon-btn:hover{background:rgba(255,255,255,.22)}
+  .icon-btn svg{width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+  .icon-btn.on{background:var(--live); color:#fff}
+  select.q{
+    flex:none; font:inherit; font-size:12px; color:#f2f2ee; background:rgba(255,255,255,.12);
+    border:0; border-radius:13px; height:36px; padding:0 8px; cursor:pointer; outline:none;
+  }
+  select.q option{color:#171716}
+  .grid{display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:16px}
+  .grid .tile{border-radius:var(--r-md)}
+  .grid .tile .ph .avatar{width:52px; height:52px; border-radius:18px; font-size:22px}
+  .empty{
+    margin-top:16px; background:var(--surface); border:1px solid var(--border); border-radius:var(--r-md);
+    padding:22px; text-align:center; color:var(--muted); font-size:14px;
+  }
+  /* 名单 */
+  .roster{margin-top:26px; background:var(--surface); border:1px solid var(--border); border-radius:var(--r-lg); padding:8px; box-shadow:var(--shadow)}
+  .roster h2{font-size:15px; font-weight:650; padding:14px 16px 8px}
+  .row{display:flex; align-items:center; gap:12px; padding:11px 16px; border-radius:var(--r-md)}
+  .row + .row{border-top:1px solid var(--border)}
+  .row .chip{border-radius:12px; padding:7px 10px; font-size:12px; min-width:52px; text-align:center}
+  .row .who .meta{color:var(--muted)}
+  .row .st{flex:none; font-size:12.5px; color:var(--muted)}
+  .row .st.live{color:var(--live); font-weight:650}
+  .bindrow{display:none; gap:8px; padding:0 16px 14px 80px}
+  .bindrow.open{display:flex}
+  .bindrow input{
+    flex:1; min-width:0; font:inherit; font-size:13.5px; padding:10px 14px; border-radius:14px;
+    border:1px solid var(--border); background:var(--bg); color:var(--text); outline:none;
+  }
+  .bindrow input:focus{border-color:var(--muted)}
+  .hint{max-width:1440px; margin:16px auto 0; color:var(--muted); font-size:12.5px; line-height:1.7}
+  @media (max-width:900px){ .grid{grid-template-columns:repeat(2,1fr)} }
+  @media (max-width:560px){
+    .grid{grid-template-columns:1fr 1fr; gap:10px}
+    .tile{border-radius:var(--r-md)}
+    .who .meta{display:none}
+    .bindrow{padding-left:16px}
+    h1{font-size:18px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">和</div>
+  <div>
+    <h1>和平精英直播间</h1>
+    <div class="sub">七路分屏 · 站内同时观看</div>
+  </div>
+  <div class="spacer"></div>
+  <div class="seg" id="modeSeg">
+    <button data-mode="live" class="on">只看开播</button>
+    <button data-mode="all">全部七格</button>
+  </div>
+  <button class="btn" id="refreshBtn">刷新状态</button>
+</header>
+
+<main>
+  <div id="stage"></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="emptyTip" style="display:none">除伞兵外暂时没人开播，点「刷新状态」再看看，或切到「全部七格」。</div>
+
+  <section class="roster">
+    <h2>选手名单</h2>
+    <div id="roster"></div>
+  </section>
+  <p class="hint">
+    绑定方法：在抖音 App 打开选手直播间 → 分享 → 复制链接，粘贴到对应选手的「绑定直播间」里，绑一次以后开播就能站内看（保存在本机浏览器）。
+    画面比抖音 App 慢十几秒属正常。默认全部静音，点喇叭只开一路声音。
+  </p>
+</main>
+
+<script>
+/* ===== 配置：中转接口地址。空字符串 = 同源 /api/stream（EdgeOne / server.js 部署时用这个）。
+   若页面和接口分开部署（如页面放花生壳 Drop、接口在别处），填接口域名，如 "https://api.example.com" ===== */
+const API_BASE = '';
+
+const PLAYERS = [
+  { id:'paraboy', team:'JDG', color:'var(--jdg)', name:'伞兵', alias:'Paraboy', douyinId:'Sanbing0212', pinned:true,
+    home:'https://www.douyin.com/user/MS4wLjABAAAAbhfEem5lJ5GUAS4t34vyNz_Y9RjOT86-sVZCICh2MKs' },
+  { id:'gap', team:'JDG', color:'var(--jdg)', name:'导师', alias:'Gap', douyinId:'dyfghmauawnn',
+    home:'https://www.douyin.com/user/MS4wLjABAAAA7gmwKBSUR2KVcZI7qUOKb1mM72oImoXze-TEWlhTR9M' },
+  { id:'jimmy', team:'TT', color:'var(--tt)', name:'Jimmy', alias:'居米', douyinId:'23543206226',
+    home:'https://www.douyin.com/user/MS4wLjABAAAAormpM7BkP-ESuGNXegiYeC-_A7uGAN_xNO6A9e2UHHwnN3-0lSU2dBK6AN43JwoN' },
+  { id:'siting', team:'TT', color:'var(--tt)', name:'思婷', alias:'', douyinId:'YYW06329',
+    home:'https://www.douyin.com/user/MS4wLjABAAAAIM8aqNpdmrPm7rSbL36uFDoqq31skDpM0Tkl4zKHD2lQI-fHEur1GfTOE66Iqw2H' },
+  { id:'ajie', team:'TT', color:'var(--tt)', name:'阿杰', alias:'', douyinId:'TT_TTAJ', defaultRoom:'222448572473',
+    home:'https://live.douyin.com/222448572473' },
+  { id:'order', team:'RSG', color:'var(--rsg)', name:'Order', alias:'令', douyinId:'Linger2002',
+    home:'https://www.douyin.com/user/MS4wLjABAAAAejxAt8f7NzIqP3JKcFwYKlzzaWBDI66uIODCn2pSzdfAmysYzhljEHGBpFmY-Zbe' },
+  { id:'kuku', team:'酷', color:'var(--solo)', name:'酷酷', alias:'Coolboy', douyinId:'KuKu0607',
+    home:'https://www.douyin.com/user/MS4wLjABAAAAwNDVka9yyCyZ3phx55dH9VZf2jWQe-e2sg_zrgAAYp8' },
+];
+
+const LS_KEY = 'pe-live-bindings-v1';
+let bindings = {};
+try { bindings = JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch(e) {}
+PLAYERS.forEach(p => { if (!bindings[p.id] && p.defaultRoom) bindings[p.id] = p.defaultRoom; });
+
+let mode = 'live';
+const state = {}; // id -> {live, title, viewers, qualities, qualityKey, hls, error, checked}
+
+const ICON = {
+  mute:'<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6M21 9l-5 6"/></svg>',
+  sound:'<svg viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.4 9.4 0 0 1 0 13"/></svg>',
+  full:'<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+  link:'<svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7L12.5 18.5"/></svg>',
+};
+
+function esc(s){ return String(s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function saveBindings(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(bindings)); }catch(e){} }
+function parseRoomId(text){
+  const m = String(text||'').match(/live\.douyin\.com\/(\d{5,20})/) || String(text||'').match(/^\s*(\d{5,20})\s*$/);
+  return m ? m[1] : null;
+}
+
+function tileHTML(p){
+  const st = state[p.id] || {};
+  const bound = !!bindings[p.id];
+  const live = !!st.live;
+  const meta = live
+    ? esc(st.title || '直播中') + (st.viewers ? ' · ' + esc(st.viewers) + ' 人气' : '')
+    : (bound ? (st.checked ? '未开播' : '检查中…') : '未绑定直播间');
+  const qOpts = (st.qualities||[]).map(q =>
+    `<option value="${esc(q.key)}" ${q.key===st.qualityKey?'selected':''}>${esc(q.label)}</option>`).join('');
+  return `
+  <div class="tile" id="tile-${p.id}">
+    <video id="video-${p.id}" muted playsinline ${live?'':'style="display:none"'}></video>
+    ${live ? '' : `<div class="ph">
+      <div class="avatar" style="background:${p.color}">${esc(p.name[0])}</div>
+      <div class="msg">${bound ? (st.checked ? '还没开播' : '正在检查开播状态…') : '还没绑定直播间，绑一次就能站内看'}</div>
+      ${bound ? '' : `<button class="btn" data-bind="${p.id}">绑定直播间</button>`}
+    </div>`}
+    <div class="bar">
+      <span class="chip" style="background:${p.color}">${esc(p.team)}</span>
+      <div class="who">
+        <div class="nm">${esc(p.name)}${p.alias ? ' · ' + esc(p.alias) : ''}</div>
+        <div class="meta">${meta}</div>
+      </div>
+      ${p.pinned ? '<span class="pin">置顶</span>' : ''}
+      <span class="dot ${live?'live':''}"><i></i>${live?'直播中':'未开播'}</span>
+      ${live && qOpts ? `<select class="q" data-quality="${p.id}">${qOpts}</select>` : ''}
+      ${live ? `<button class="icon-btn" data-sound="${p.id}" title="开/关声音">${ICON.mute}</button>
+                <button class="icon-btn" data-full="${p.id}" title="全屏">${ICON.full}</button>` : ''}
+      <button class="icon-btn" data-bind="${p.id}" title="绑定/更换直播间">${ICON.link}</button>
+    </div>
+  </div>`;
+}
+
+function rosterHTML(){
+  return PLAYERS.map(p => {
+    const st = state[p.id] || {};
+    const bound = !!bindings[p.id];
+    const stTxt = st.live ? '直播中' : (bound ? (st.checked ? '未开播' : '检查中…') : '未绑定');
+    return `
+    <div class="row">
+      <span class="chip" style="background:${p.color}">${esc(p.team)}</span>
+      <div class="who">
+        <div class="nm">${esc(p.name)}${p.alias ? ' · ' + esc(p.alias) : ''}${p.pinned ? '（置顶）' : ''}</div>
+        <div class="meta">抖音号 ${esc(p.douyinId)}${bound ? ' · 直播间 ' + esc(bindings[p.id]) : ''}</div>
+      </div>
+      <span class="st ${st.live?'live':''}">${stTxt}</span>
+      <button class="btn ghost" data-bind="${p.id}">${bound ? '更换' : '绑定直播间'}</button>
+    </div>
+    <div class="bindrow" id="bind-${p.id}">
+      <input id="bind-input-${p.id}" placeholder="粘贴直播间链接，如 https://live.douyin.com/123456789" value="${bound ? 'https://live.douyin.com/' + esc(bindings[p.id]) : ''}">
+      <button class="btn" data-save-bind="${p.id}">保存</button>
+      ${bound ? `<button class="btn ghost" data-clear-bind="${p.id}">解绑</button>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function visibleOthers(){
+  const others = PLAYERS.filter(p => !p.pinned);
+  return mode === 'all' ? others : others.filter(p => state[p.id] && state[p.id].live);
+}
+
+function render(){
+  const pinned = PLAYERS.find(p => p.pinned);
+  // 保存正在播放的 video 节点，render 后搬回去，避免重建打断播放
+  const keep = {};
+  PLAYERS.forEach(p => {
+    const v = document.getElementById('video-' + p.id);
+    if (v && state[p.id] && state[p.id].live) keep[p.id] = v;
+  });
+  document.getElementById('stage').innerHTML = tileHTML(pinned);
+  const others = visibleOthers();
+  document.getElementById('grid').innerHTML = others.map(tileHTML).join('');
+  document.getElementById('emptyTip').style.display =
+    (mode === 'live' && others.length === 0) ? 'block' : 'none';
+  document.getElementById('roster').innerHTML = rosterHTML();
+  Object.entries(keep).forEach(([id, v]) => {
+    const fresh = document.getElementById('video-' + id);
+    if (fresh) fresh.replaceWith(v);
+  });
+  bindEvents();
+}
+
+function attachStream(p){
+  const st = state[p.id];
+  const video = document.getElementById('video-' + p.id);
+  if (!video || !st || !st.live) return;
+  const q = (st.qualities||[]).find(x => x.key === st.qualityKey) || (st.qualities||[])[0];
+  if (!q) return;
+  if (st.attachedUrl === q.hls && !video.paused) return;
+  st.attachedUrl = q.hls;
+  if (st.hls) { st.hls.destroy(); st.hls = null; }
+  if (window.Hls && Hls.isSupported()) {
+    const hls = new Hls({ liveSyncDurationCount: 3, maxBufferLength: 20 });
+    st.hls = hls;
+    hls.loadSource(q.hls);
+    hls.attachMedia(video);
+    hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(()=>{}));
+    hls.on(Hls.Events.ERROR, (e, data) => {
+      if (data.fatal && data.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
+      else if (data.fatal && data.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
+    });
+  } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+    video.src = q.hls;
+    video.play().catch(()=>{});
+  }
+}
+
+function detachStream(p){
+  const st = state[p.id];
+  if (st && st.hls) { st.hls.destroy(); st.hls = null; }
+  if (st) st.attachedUrl = null;
+}
+
+async function checkPlayer(p){
+  const room = bindings[p.id];
+  if (!room) { state[p.id] = { live:false, checked:true }; return; }
+  try {
+    const resp = await fetch(`${API_BASE}/api/stream?room=${encodeURIComponent(room)}`);
+    const data = await resp.json();
+    const prev = state[p.id] || {};
+    state[p.id] = {
+      ...prev,
+      live: !!data.live, checked: true,
+      title: data.title || '', viewers: data.viewers || '',
+      qualities: data.qualities || [],
+      qualityKey: prev.qualityKey && (data.qualities||[]).some(q => q.key === prev.qualityKey)
+        ? prev.qualityKey
+        : (data.defaultQuality || ((data.qualities||[])[0] || {}).key),
+      error: data.ok ? null : (data.error || '接口异常'),
+    };
+    if (!data.live) detachStream(p);
+  } catch (e) {
+    state[p.id] = { ...(state[p.id]||{}), checked:true, error:String(e) };
+  }
+}
+
+async function refreshAll(){
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true; btn.textContent = '检查中…';
+  await Promise.all(PLAYERS.map(checkPlayer));
+  render();
+  PLAYERS.forEach(p => { if (state[p.id] && state[p.id].live) attachStream(p); });
+  btn.disabled = false; btn.textContent = '刷新状态';
+}
+
+function bindEvents(){
+  document.querySelectorAll('[data-bind]').forEach(el => {
+    el.onclick = () => {
+      const row = document.getElementById('bind-' + el.dataset.bind);
+      if (row) {
+        row.classList.toggle('open');
+        row.scrollIntoView({ behavior:'smooth', block:'center' });
+        const input = document.getElementById('bind-input-' + el.dataset.bind);
+        if (input) input.focus();
+      }
+    };
+  });
+  document.querySelectorAll('[data-save-bind]').forEach(el => {
+    el.onclick = async () => {
+      const id = el.dataset.saveBind;
+      const input = document.getElementById('bind-input-' + id);
+      const room = parseRoomId(input.value);
+      if (!room) { alert('没识别到直播间链接，请粘贴 live.douyin.com/数字 形式的链接'); return; }
+      bindings[id] = room; saveBindings();
+      const p = PLAYERS.find(x => x.id === id);
+      await checkPlayer(p); render();
+      if (state[id] && state[id].live) attachStream(p);
+    };
+  });
+  document.querySelectorAll('[data-clear-bind]').forEach(el => {
+    el.onclick = () => {
+      const id = el.dataset.clearBind;
+      delete bindings[id]; saveBindings();
+      detachStream(PLAYERS.find(x => x.id === id));
+      state[id] = { live:false, checked:true };
+      render();
+    };
+  });
+  document.querySelectorAll('[data-sound]').forEach(el => {
+    el.onclick = () => {
+      const id = el.dataset.sound;
+      const video = document.getElementById('video-' + id);
+      const turnOn = video.muted;
+      PLAYERS.forEach(p => {
+        const v = document.getElementById('video-' + p.id);
+        if (v) v.muted = true;
+      });
+      document.querySelectorAll('[data-sound]').forEach(b => {
+        b.classList.remove('on'); b.innerHTML = ICON.mute;
+      });
+      if (turnOn) {
+        video.muted = false;
+        video.play().catch(()=>{});
+        el.classList.add('on'); el.innerHTML = ICON.sound;
+      }
+    };
+  });
+  document.querySelectorAll('[data-full]').forEach(el => {
+    el.onclick = () => {
+      const tile = document.getElementById('tile-' + el.dataset.full);
+      if (tile.requestFullscreen) tile.requestFullscreen();
+      else {
+        const v = document.getElementById('video-' + el.dataset.full);
+        if (v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+      }
+    };
+  });
+  document.querySelectorAll('[data-quality]').forEach(el => {
+    el.onchange = () => {
+      const id = el.dataset.quality;
+      state[id].qualityKey = el.value;
+      state[id].attachedUrl = null;
+      attachStream(PLAYERS.find(x => x.id === id));
+    };
+  });
+}
+
+document.getElementById('modeSeg').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-mode]');
+  if (!btn) return;
+  mode = btn.dataset.mode;
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b === btn));
+  render();
+  PLAYERS.forEach(p => { if (state[p.id] && state[p.id].live) attachStream(p); });
+});
+document.getElementById('refreshBtn').onclick = refreshAll;
+
+render();
+refreshAll();
+setInterval(refreshAll, 60000);
+</script>
+</body>
+</html>

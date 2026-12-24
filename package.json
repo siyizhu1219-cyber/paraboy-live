@@ -1,0 +1,1 @@
+{"description":"和平精英直播间 - 抖音直播分屏观看","engines":{"node":">=18"},"main":"server.js","name":"paraboy-live","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}

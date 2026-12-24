@@ -1,0 +1,169 @@
+// 零依赖 Node 版：静态页 + /api/stream 中转（花生壳内网穿透映射本机时用）
+// 用法：node server.js   端口 process.env.PORT || 8787
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+
+const PORT = process.env.PORT || 8787;
+const UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36';
+const QUALITY_ORDER = [
+  ['ORIGIN', '原画'],
+  ['FULL_HD1', '蓝光'],
+  ['HD1', '超清'],
+  ['SD1', '高清'],
+  ['SD2', '高清'],
+  ['LD', '标清'],
+];
+
+function decodePace(html) {
+  let out = '';
+  const re = /self\.__pace_f\.push\(\[\d+,("(?:[^"\\]|\\.)*")\]\)/g;
+  let m;
+  while ((m = re.exec(html)) !== null) {
+    try {
+      out += JSON.parse(m[1]);
+    } catch (e) {}
+  }
+  return out;
+}
+
+function extractRoom(text) {
+  const marker = '"roomInfo":{"room":';
+  let i = text.indexOf(marker);
+  while (i >= 0) {
+    const j = i + marker.length;
+    if (text[j] === '{') {
+      let depth = 0;
+      let inStr = false;
+      let esc = false;
+      for (let k = j; k < text.length; k++) {
+        const c = text[k];
+        if (inStr) {
+          if (esc) esc = false;
+          else if (c === '\\') esc = true;
+          else if (c === '"') inStr = false;
+        } else if (c === '"') inStr = true;
+        else if (c === '{') depth++;
+        else if (c === '}') {
+          depth--;
+          if (depth === 0) {
+            try {
+              return JSON.parse(text.slice(j, k + 1));
+            } catch (e) {
+              break;
+            }
+          }
+        }
+      }
+    }
+    i = text.indexOf(marker, i + 1);
+  }
+  return null;
+}
+
+const httpsify = (u) =>
+  typeof u === 'string' ? u.replace(/^http:\/\//, 'https://') : u;
+
+function parseRoom(room, webRid) {
+  const live = room.status === 2;
+  const hlsMap = (room.stream_url && room.stream_url.hls_pull_url_map) || {};
+  const qualities = [];
+  for (const [key, label] of QUALITY_ORDER) {
+    if (hlsMap[key]) qualities.push({ key, label, hls: httpsify(hlsMap[key]) });
+  }
+  for (const key of Object.keys(hlsMap)) {
+    if (!qualities.some((q) => q.key === key)) {
+      qualities.push({ key, label: key, hls: httpsify(hlsMap[key]) });
+    }
+  }
+  return {
+    ok: true,
+    room: webRid,
+    live: live && qualities.length > 0,
+    status: room.status,
+    title: room.title || '',
+    viewers: room.user_count_str || '',
+    owner: (room.owner && room.owner.nickname) || '',
+    cover:
+      (room.cover && room.cover.url_list && httpsify(room.cover.url_list[0])) || '',
+    qualities,
+    defaultQuality:
+      (room.stream_url && room.stream_url.default_resolution) ||
+      (qualities[0] && qualities[0].key) ||
+      null,
+  };
+}
+
+const cache = new Map(); // webRid -> {at, data}
+async function fetchStreamCached(webRid) {
+  const hit = cache.get(webRid);
+  if (hit && Date.now() - hit.at < 45000) return hit.data;
+  const data = await fetchStream(webRid);
+  cache.set(webRid, { at: Date.now(), data });
+  return data;
+}
+
+async function fetchStream(webRid) {
+  const resp = await fetch(`https://live.douyin.com/${webRid}`, {
+    headers: {
+      'User-Agent': UA,
+      Referer: 'https://live.douyin.com/',
+      'Accept-Language': 'zh-CN,zh;q=0.9',
+    },
+    redirect: 'follow',
+  });
+  if (!resp.ok) throw new Error(`douyin http ${resp.status}`);
+  const html = await resp.text();
+  const room =
+    extractRoom(decodePace(html)) || extractRoom(html.replace(/\\"/g, '"'));
+  if (!room) throw new Error('room data not found');
+  return parseRoom(room, webRid);
+}
+
+function sendJson(res, body, status = 200) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Cache-Control': 'no-store',
+  });
+  res.end(JSON.stringify(body));
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  if (req.method === 'OPTIONS') return sendJson(res, { ok: true });
+
+  if (url.pathname === '/api/stream') {
+    const room = (url.searchParams.get('room') || '').trim();
+    if (!/^\d{5,20}$/.test(room)) {
+      return sendJson(res, { ok: false, live: false, error: 'room 参数应为直播间数字 ID' }, 400);
+    }
+    try {
+      return sendJson(res, await fetchStreamCached(room));
+    } catch (e) {
+      return sendJson(res, { ok: false, live: false, room, error: String((e && e.message) || e) }, 502);
+    }
+  }
+
+  if (url.pathname === '/' || url.pathname === '/index.html') {
+    fs.readFile(path.join(__dirname, 'index.html'), (err, data) => {
+      if (err) {
+        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        return res.end('index.html not found');
+      }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(data);
+    });
+    return;
+  }
+
+  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end('not found');
+});
+
+server.listen(PORT, () => {
+  console.log(`和平精英直播间 domestic-live listening on http://0.0.0.0:${PORT}`);
+});
