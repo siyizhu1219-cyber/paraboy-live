@@ -322,11 +322,12 @@ function attachStream(p){
   if (!video || !st || !st.live) return;
   const q = (st.qualities||[]).find(x => x.key === st.qualityKey) || (st.qualities||[])[0];
   if (!q) return;
-  if (st.attachedUrl === q.hls && !video.paused) return;
-  st.attachedUrl = q.hls;
+  if (st.attachedKey === q.key && st.hls && !video.paused) return;
+  if (st.attachedKey === q.key && video.src && !video.paused) return;
+  st.attachedUrl = q.hls; st.attachedKey = q.key;
   if (st.hls) { st.hls.destroy(); st.hls = null; }
   if (window.Hls && Hls.isSupported()) {
-    const hls = new Hls({ liveSyncDurationCount: 3, maxBufferLength: 20 });
+    const hls = new Hls({ liveSyncDurationCount: 3, maxBufferLength: 12, capLevelToPlayerSize: true });
     st.hls = hls;
     hls.loadSource(q.hls);
     hls.attachMedia(video);
@@ -343,7 +344,7 @@ function attachStream(p){
       const idx = qs.findIndex(x => x.key === st.qualityKey);
       if (qs.length > 1 && idx >= 0 && idx < qs.length - 1) {
         st.qualityKey = qs[idx + 1].key;
-        st.attachedUrl = null;
+        st.attachedUrl = null; st.attachedKey = null;
         attachStream(p);
       }
     };
@@ -353,7 +354,7 @@ function attachStream(p){
 function detachStream(p){
   const st = state[p.id];
   if (st && st.hls) { st.hls.destroy(); st.hls = null; }
-  if (st) st.attachedUrl = null;
+  if (st) { st.attachedUrl = null; st.attachedKey = null; }
 }
 
 async function checkPlayer(p){
@@ -370,7 +371,7 @@ async function checkPlayer(p){
       qualities: data.qualities || [],
       qualityKey: prev.qualityKey && (data.qualities||[]).some(q => q.key === prev.qualityKey)
         ? prev.qualityKey
-        : (data.defaultQuality || ((data.qualities||[])[0] || {}).key),
+        : ((data.qualities||[]).some(q => q.key === 'SD1') ? 'SD1' : (data.defaultQuality || ((data.qualities||[])[0] || {}).key)),
       error: data.ok ? null : (data.error || '接口异常'),
     };
     if (!data.live) detachStream(p);
@@ -422,7 +423,7 @@ function bindEvents(){
     el.onchange = () => {
       const id = el.dataset.quality;
       state[id].qualityKey = el.value;
-      state[id].attachedUrl = null;
+      state[id].attachedUrl = null; state[id].attachedKey = null;
       attachStream(PLAYERS.find(x => x.id === id));
     };
   });
