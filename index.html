@@ -327,7 +327,7 @@ function attachStream(p){
   st.attachedUrl = q.hls; st.attachedKey = q.key;
   if (st.hls) { st.hls.destroy(); st.hls = null; }
   if (window.Hls && Hls.isSupported()) {
-    const hls = new Hls({ liveSyncDurationCount: 6, maxBufferLength: 30, maxMaxBufferLength: 60, capLevelToPlayerSize: true, fragLoadingTimeOut: 20000, manifestLoadingTimeOut: 20000 });
+    const hls = new Hls({ liveSyncDurationCount: 6, maxBufferLength: 30, maxMaxBufferLength: 60, capLevelToPlayerSize: true, fragLoadingTimeOut: 20000, manifestLoadingTimeOut: 20000, enableWorker: false, lowLatencyMode: false });
     st.hls = hls;
     hls.loadSource(q.hls);
     hls.attachMedia(video);
