@@ -288,6 +288,22 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (url.pathname === '/api/flv') {
+    const room = (url.searchParams.get('room') || '').trim();
+    const line = parseInt(url.searchParams.get('line') || '0', 10);
+    try {
+      const data = await fetchStreamCached(room);
+      const q = (data.qualities || [])[line] || (data.qualities || [])[0];
+      if (!q || !q.flv) return sendJson(res, { ok: false, error: 'no flv' }, 404);
+      const r = await fetch(q.flv, { headers: { 'User-Agent': UA } });
+      if (!r.ok) return sendJson(res, { ok: false, error: 'flv http ' + r.status }, 502);
+      res.writeHead(200, { 'Content-Type': 'video/x-flv', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
+      const reader = r.body.getReader();
+      for (;;) { const { done, value } = await reader.read(); if (done) break; res.write(Buffer.from(value)); }
+      return res.end();
+    } catch (e) { return sendJson(res, { ok: false, error: String((e && e.message) || e) }, 502); }
+  }
+
   if (url.pathname === '/api/seg' || url.pathname === '/api/seg.ts' || url.pathname === '/api/pl.m3u8') {
     try {
       const u = new URL(url.searchParams.get('u') || '');
