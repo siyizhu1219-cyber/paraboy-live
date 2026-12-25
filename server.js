@@ -278,7 +278,7 @@ const server = http.createServer(async (req, res) => {
         const t = ln.trim();
         if (!t || t.startsWith('#')) return ln;
         const seg = new URL(t, base).href;
-        return '/api/seg.ts?u=' + encodeURIComponent(seg);
+        return (/\.m3u8/.test(seg) ? '/api/pl.m3u8?u=' : '/api/seg.ts?u=') + encodeURIComponent(seg);
       }).join('\n');
       res.writeHead(200, { 'Content-Type': 'application/vnd.apple.mpegurl', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
       return res.end(text);
@@ -287,7 +287,7 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
-  if (url.pathname === '/api/seg' || url.pathname === '/api/seg.ts') {
+  if (url.pathname === '/api/seg' || url.pathname === '/api/seg.ts' || url.pathname === '/api/pl.m3u8') {
     try {
       const u = new URL(url.searchParams.get('u') || '');
       if (!/(^|\.)(huya\.com|douyinliving\.com|100ycdn\.com|livehwc4\.com)$/.test(u.hostname)) return sendJson(res, { ok: false, error: 'bad host' }, 400);
@@ -298,7 +298,8 @@ const server = http.createServer(async (req, res) => {
         text = text.split('\n').map((ln) => {
           const t = ln.trim();
           if (!t || t.startsWith('#')) return ln;
-          return '/api/seg.ts?u=' + encodeURIComponent(new URL(t, u).href);
+          const abs = new URL(t, u).href;
+          return (/\.m3u8/.test(abs) ? '/api/pl.m3u8?u=' : '/api/seg.ts?u=') + encodeURIComponent(abs);
         }).join('\n');
         res.writeHead(200, { 'Content-Type': 'application/vnd.apple.mpegurl', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
         return res.end(text);
