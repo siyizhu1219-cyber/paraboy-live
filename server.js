@@ -71,11 +71,11 @@ function parseRoom(room, webRid) {
   const hlsMap = (room.stream_url && room.stream_url.hls_pull_url_map) || {};
   const qualities = [];
   for (const [key, label] of QUALITY_ORDER) {
-    if (hlsMap[key]) qualities.push({ key, label, hls: httpsify(hlsMap[key]) });
+    if (hlsMap[key]) qualities.push({ key, label, hls: `/api/hls?room=${encodeURIComponent(webRid)}&line=${qualities.length}`, raw: httpsify(hlsMap[key]) });
   }
   for (const key of Object.keys(hlsMap)) {
     if (!qualities.some((q) => q.key === key)) {
-      qualities.push({ key, label: key, hls: httpsify(hlsMap[key]) });
+      qualities.push({ key, label: key, hls: `/api/hls?room=${encodeURIComponent(webRid)}&line=${qualities.length}`, raw: httpsify(hlsMap[key]) });
     }
   }
   return {
@@ -290,9 +290,19 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/seg') {
     try {
       const u = new URL(url.searchParams.get('u') || '');
-      if (!/(^|\.)huya\.com$/.test(u.hostname)) return sendJson(res, { ok: false, error: 'bad host' }, 400);
+      if (!/(^|\.)(huya\.com|douyinliving\.com|100ycdn\.com|livehwc4\.com)$/.test(u.hostname)) return sendJson(res, { ok: false, error: 'bad host' }, 400);
       const r = await fetch(u.href, { headers: { 'User-Agent': UA } });
       if (!r.ok) return sendJson(res, { ok: false, error: 'seg http ' + r.status }, 502);
+      if (/\.m3u8/.test(u.pathname)) {
+        let text = await r.text();
+        text = text.split('\n').map((ln) => {
+          const t = ln.trim();
+          if (!t || t.startsWith('#')) return ln;
+          return '/api/seg?u=' + encodeURIComponent(new URL(t, u).href);
+        }).join('\n');
+        res.writeHead(200, { 'Content-Type': 'application/vnd.apple.mpegurl', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
+        return res.end(text);
+      }
       res.writeHead(200, { 'Content-Type': 'video/mp2t', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
       const reader = r.body.getReader();
       for (;;) {
