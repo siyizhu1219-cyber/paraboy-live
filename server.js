@@ -71,11 +71,11 @@ function parseRoom(room, webRid) {
   const hlsMap = (room.stream_url && room.stream_url.hls_pull_url_map) || {};
   const qualities = [];
   for (const [key, label] of QUALITY_ORDER) {
-    if (hlsMap[key]) qualities.push({ key, label, hls: `/api/hls?room=${encodeURIComponent(webRid)}&line=${qualities.length}`, raw: httpsify(hlsMap[key]) });
+    if (hlsMap[key]) qualities.push({ key, label, hls: hlsMap[key].includes('thirdgame') ? `/api/hls?room=${encodeURIComponent(webRid)}&line=${qualities.length}` : httpsify(hlsMap[key]), raw: httpsify(hlsMap[key]) });
   }
   for (const key of Object.keys(hlsMap)) {
     if (!qualities.some((q) => q.key === key)) {
-      qualities.push({ key, label: key, hls: `/api/hls?room=${encodeURIComponent(webRid)}&line=${qualities.length}`, raw: httpsify(hlsMap[key]) });
+      qualities.push({ key, label: key, hls: hlsMap[key].includes('thirdgame') ? `/api/hls?room=${encodeURIComponent(webRid)}&line=${qualities.length}` : httpsify(hlsMap[key]), raw: httpsify(hlsMap[key]) });
     }
   }
   return {
