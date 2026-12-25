@@ -371,7 +371,7 @@ async function checkPlayer(p){
       qualities: data.qualities || [],
       qualityKey: prev.qualityKey && (data.qualities||[]).some(q => q.key === prev.qualityKey)
         ? prev.qualityKey
-        : ((data.qualities||[]).some(q => q.key === 'SD1') ? 'SD1' : (data.defaultQuality || ((data.qualities||[])[0] || {}).key)),
+        : ((data.qualities||[]).some(q => q.key === 'SD2') ? 'SD2' : (data.defaultQuality || ((data.qualities||[])[0] || {}).key)),
       error: data.ok ? null : (data.error || '接口异常'),
     };
     if (!data.live) detachStream(p);
