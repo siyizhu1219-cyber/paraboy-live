@@ -315,3 +315,10 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, () => {
   console.log(`和平精英直播间 domestic-live listening on http://0.0.0.0:${PORT}`);
 });
+
+// 晚间互 ping 防免费实例休眠冷启动（北京时间 19:00-01:00，每10分钟）
+const PEERS = ['https://paraboy-live.onrender.com/', 'https://paraboy-api.onrender.com/'];
+setInterval(() => {
+  const h = (new Date().getUTCHours() + 8) % 24;
+  if (h >= 19 || h < 1) PEERS.forEach((u) => fetch(u).catch(() => {}));
+}, 10 * 60 * 1000);
