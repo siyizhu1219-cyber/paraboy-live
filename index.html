@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>和平精英直播间</title>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.min.js"></script>
 <style>
   :root{
     --bg:#f2f2f0; --surface:#fbfbfa; --surface2:#ececea;
@@ -326,7 +327,13 @@ function attachStream(p){
   if (st.attachedKey === q.key && video.src && !video.paused) return;
   st.attachedUrl = q.hls; st.attachedKey = q.key;
   if (st.hls) { st.hls.destroy(); st.hls = null; }
-  if (window.Hls && Hls.isSupported()) {
+  if (q.flv && q.hls.includes('/api/hls') && window.mpegts && mpegts.isSupported()) {
+    const player = mpegts.createPlayer({ type: 'flv', isLive: true, url: q.flv }, { enableStashBuffer: false, liveBufferLatencyChasing: true });
+    st.hls = player;
+    player.attachMediaElement(video);
+    player.load();
+    player.play().catch(()=>{});
+  } else if (window.Hls && Hls.isSupported()) {
     const hls = new Hls({ liveSyncDurationCount: 6, maxBufferLength: 30, maxMaxBufferLength: 60, capLevelToPlayerSize: true, fragLoadingTimeOut: 20000, manifestLoadingTimeOut: 20000, enableWorker: false, lowLatencyMode: false });
     st.hls = hls;
     hls.loadSource(q.hls);
