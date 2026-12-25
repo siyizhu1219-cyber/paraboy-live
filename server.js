@@ -106,6 +106,16 @@ async function fetchStreamCached(webRid) {
   const hit = cache.get(webRid);
   const ttl = webRid.startsWith('huya:') ? 20000 : 120000;
   if (hit && Date.now() - hit.at < ttl) return hit.data;
+  // 主站（新加坡）拿到的抖音拉流节点慢，优先借法兰克福出口解析
+  if (!webRid.startsWith('huya:') && (process.env.RENDER_EXTERNAL_HOSTNAME || '').includes('paraboy-live')) {
+    for (const base of FALLBACKS) {
+      try {
+        const r = await fetch(`${base}/api/stream?room=${webRid}&via=1`);
+        const data = await r.json();
+        if (data && data.ok) { cache.set(webRid, { at: Date.now(), data }); return data; }
+      } catch (e2) {}
+    }
+  }
   try {
     const data = await fetchStream(webRid);
     cache.set(webRid, { at: Date.now(), data });
