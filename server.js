@@ -104,7 +104,7 @@ const FALLBACKS = (process.env.FALLBACKS || 'https://paraboy-api.onrender.com,ht
 const cache = new Map(); // webRid -> {at, data}
 async function fetchStreamCached(webRid) {
   const hit = cache.get(webRid);
-  const ttl = webRid.startsWith('huya:') ? 20000 : 120000;
+  const ttl = 20000;
   if (hit && Date.now() - hit.at < ttl) return hit.data;
   // 主站（新加坡）拿到的抖音拉流节点慢，优先借法兰克福出口解析
   if (!webRid.startsWith('huya:') && (process.env.RENDER_EXTERNAL_HOSTNAME || '').includes('paraboy-live')) {
