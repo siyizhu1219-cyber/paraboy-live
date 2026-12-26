@@ -327,9 +327,9 @@ function attachStream(p, attempt){
   if (!attempt && st.attachedKey === q.key && (st.hls || video.src) && !video.paused && video.videoWidth > 0) return;
   const proxied = q.hls && q.hls.includes('/api/hls');
   const chain = [];
+  if (video.canPlayType('application/vnd.apple.mpegurl')) { if (proxied && q.raw) chain.push('raw'); chain.push('hls'); }
+  else if (window.Hls && Hls.isSupported()) { if (proxied && q.raw) chain.push('raw'); chain.push('hls'); }
   if (proxied && q.flv && window.mpegts && mpegts.isSupported()) chain.push('flv');
-  if (window.Hls && Hls.isSupported()) { chain.push('hls'); if (proxied && q.raw) chain.push('raw'); }
-  else if (video.canPlayType('application/vnd.apple.mpegurl')) { if (proxied && q.raw) chain.push('raw'); chain.push('hls'); }
   if (attempt >= chain.length) { st.attachedKey = null; return; }
   const mode = chain[attempt];
   st.attachedUrl = q.hls; st.attachedKey = q.key;
@@ -346,7 +346,7 @@ function attachStream(p, attempt){
     player.attachMediaElement(video);
     player.load();
     player.play().catch(()=>{});
-  } else if (window.Hls && Hls.isSupported() && mode !== 'native') {
+  } else if (window.Hls && Hls.isSupported() && mode === 'hls' && !video.canPlayType('application/vnd.apple.mpegurl')) {
     const hls = new Hls({ liveSyncDurationCount: 6, maxBufferLength: 30, maxMaxBufferLength: 60, capLevelToPlayerSize: true, fragLoadingTimeOut: 20000, manifestLoadingTimeOut: 20000, enableWorker: false, lowLatencyMode: false });
     st.hls = hls;
     hls.loadSource(mode === 'raw' ? q.raw : q.hls);
