@@ -277,7 +277,8 @@ const server = http.createServer(async (req, res) => {
       const base = new URL(q.raw);
       text = text.split('\n').map((ln) => {
         const t = ln.trim();
-        if (!t || t.startsWith('#')) return ln;
+        if (!t) return ln;
+        if (t.startsWith('#')) return ln.replace(/URI="([^"]+)"/, (m, u) => { const abs = new URL(u, base).href; return 'URI="' + (/\.m3u8/.test(abs) ? '/api/pl.m3u8?u=' : '/api/seg.ts?u=') + encodeURIComponent(abs) + '"'; });
         const seg = new URL(t, base).href;
         return (/\.m3u8/.test(seg) ? '/api/pl.m3u8?u=' : '/api/seg.ts?u=') + encodeURIComponent(seg);
       }).join('\n');
@@ -306,15 +307,16 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname === '/api/seg' || url.pathname === '/api/seg.ts' || url.pathname === '/api/pl.m3u8') {
     try {
-      const u = new URL(url.searchParams.get('u') || '');
-      if (!/(^|\.)(huya\.com|douyinliving\.com|100ycdn\.com|livehwc4\.com)$/.test(u.hostname)) return sendJson(res, { ok: false, error: 'bad host' }, 400);
+      const u = new URL(url.searchParams.get('u') || ''); const url2 = u;
+      if (!/(^|\.)(huya\.com|douyinliving\.com|douyincdn\.com|100ycdn\.com|livehwc4\.com)$/.test(u.hostname)) return sendJson(res, { ok: false, error: 'bad host' }, 400);
       const r = await fetch(u.href, { headers: { 'User-Agent': UA } });
       if (!r.ok) return sendJson(res, { ok: false, error: 'seg http ' + r.status }, 502);
       if (/\.m3u8/.test(u.pathname)) {
         let text = await r.text();
         text = text.split('\n').map((ln) => {
           const t = ln.trim();
-          if (!t || t.startsWith('#')) return ln;
+          if (!t) return ln;
+          if (t.startsWith('#')) return ln.replace(/URI="([^"]+)"/, (m, u) => { const abs = new URL(u, url2).href; return 'URI="' + (/\.m3u8/.test(abs) ? '/api/pl.m3u8?u=' : '/api/seg.ts?u=') + encodeURIComponent(abs) + '"'; });
           const abs = new URL(t, u).href;
           return (/\.m3u8/.test(abs) ? '/api/pl.m3u8?u=' : '/api/seg.ts?u=') + encodeURIComponent(abs);
         }).join('\n');

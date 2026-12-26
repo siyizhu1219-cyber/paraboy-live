@@ -317,44 +317,51 @@ function render(){
   bindEvents();
 }
 
-function attachStream(p){
+function attachStream(p, attempt){
   const st = state[p.id];
   const video = document.getElementById('video-' + p.id);
   if (!video || !st || !st.live) return;
   const q = (st.qualities||[]).find(x => x.key === st.qualityKey) || (st.qualities||[])[0];
   if (!q) return;
-  if (st.attachedKey === q.key && st.hls && !video.paused) return;
-  if (st.attachedKey === q.key && video.src && !video.paused) return;
+  attempt = attempt || 0;
+  if (!attempt && st.attachedKey === q.key && (st.hls || video.src) && !video.paused && video.videoWidth > 0) return;
+  const proxied = q.hls && q.hls.includes('/api/hls');
+  const chain = [];
+  if (proxied && q.flv && window.mpegts && mpegts.isSupported()) chain.push('flv');
+  if (window.Hls && Hls.isSupported()) { chain.push('hls'); if (proxied && q.raw) chain.push('raw'); }
+  else if (video.canPlayType('application/vnd.apple.mpegurl')) { if (proxied && q.raw) chain.push('raw'); chain.push('hls'); }
+  if (attempt >= chain.length) { st.attachedKey = null; return; }
+  const mode = chain[attempt];
   st.attachedUrl = q.hls; st.attachedKey = q.key;
-  if (st.hls) { st.hls.destroy(); st.hls = null; }
-  if (q.flv && q.hls.includes('/api/hls') && window.mpegts && mpegts.isSupported()) {
+  const token = (st.attachToken = (st.attachToken || 0) + 1);
+  if (st.hls) { try { st.hls.destroy(); } catch(e){} st.hls = null; }
+  video.removeAttribute('src');
+  const next = () => { if (st.attachToken === token) attachStream(p, attempt + 1); };
+  // 黑屏看门狗：12 秒还没出画面（videoWidth=0）就换下一条线路
+  setTimeout(() => { if (st.attachToken === token && !(video.videoWidth > 0)) next(); }, 12000);
+  if (mode === 'flv') {
     const player = mpegts.createPlayer({ type: 'flv', isLive: true, url: '/api/flv?room=' + encodeURIComponent(bindings[p.id]) + '&line=' + (st.qualities||[]).findIndex(x => x.key === q.key) }, { enableStashBuffer: false, liveBufferLatencyChasing: true });
     st.hls = player;
+    if (mpegts.Events && mpegts.Events.ERROR) player.on(mpegts.Events.ERROR, next);
     player.attachMediaElement(video);
     player.load();
     player.play().catch(()=>{});
-  } else if (window.Hls && Hls.isSupported()) {
+  } else if (window.Hls && Hls.isSupported() && mode !== 'native') {
     const hls = new Hls({ liveSyncDurationCount: 6, maxBufferLength: 30, maxMaxBufferLength: 60, capLevelToPlayerSize: true, fragLoadingTimeOut: 20000, manifestLoadingTimeOut: 20000, enableWorker: false, lowLatencyMode: false });
     st.hls = hls;
-    hls.loadSource(q.hls);
+    hls.loadSource(mode === 'raw' ? q.raw : q.hls);
     hls.attachMedia(video);
     hls.on(Hls.Events.MANIFEST_PARSED, () => video.play().catch(()=>{}));
+    let recovered = false;
     hls.on(Hls.Events.ERROR, (e, data) => {
-      if (data.fatal && data.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad();
-      else if (data.fatal && data.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
+      if (!data.fatal) return;
+      if (data.type === Hls.ErrorTypes.MEDIA_ERROR && !recovered) { recovered = true; hls.recoverMediaError(); }
+      else next();
     });
-  } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-    video.src = q.hls;
+  } else {
+    video.src = mode === 'raw' ? q.raw : q.hls;
     video.play().catch(()=>{});
-    video.onerror = () => {
-      const qs = st.qualities || [];
-      const idx = qs.findIndex(x => x.key === st.qualityKey);
-      if (qs.length > 1 && idx >= 0 && idx < qs.length - 1) {
-        st.qualityKey = qs[idx + 1].key;
-        st.attachedUrl = null; st.attachedKey = null;
-        attachStream(p);
-      }
-    };
+    video.onerror = next;
   }
 }
 
