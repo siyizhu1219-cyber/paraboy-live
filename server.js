@@ -274,7 +274,16 @@ const server = http.createServer(async (req, res) => {
       const r = await fetch(q.raw, { headers: { 'User-Agent': UA } });
       if (!r.ok) return sendJson(res, { ok: false, error: 'hls http ' + r.status }, 502);
       let text = await r.text();
-      const base = new URL(q.raw);
+      let base = new URL(q.raw);
+      // 展平 master playlist：直接取 variant 分片列表，避免播放器嵌套解析失败
+      if (text.includes('#EXT-X-STREAM-INF')) {
+        const variant = text.split('\n').map(x => x.trim()).find(x => x && !x.startsWith('#'));
+        if (variant) {
+          const vurl = new URL(variant, base).href;
+          const vr = await fetch(vurl, { headers: { 'User-Agent': UA } });
+          if (vr.ok) { text = await vr.text(); base = new URL(vurl); }
+        }
+      }
       text = text.split('\n').map((ln) => {
         const t = ln.trim();
         if (!t) return ln;
