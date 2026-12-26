@@ -344,7 +344,7 @@ function attachStream(p, attempt){
     player.load();
     player.play().catch(()=>{});
   } else if (window.Hls && Hls.isSupported()) {
-    const hls = new Hls({ liveSyncDurationCount: 6, maxBufferLength: 30, maxMaxBufferLength: 60, capLevelToPlayerSize: true, fragLoadingTimeOut: 20000, manifestLoadingTimeOut: 20000, enableWorker: false, lowLatencyMode: false });
+    const hls = new Hls();
     st.hls = hls;
     hls.loadSource(mode === 'raw' ? q.raw : q.hls);
     hls.attachMedia(video);
