@@ -72,11 +72,11 @@ function parseRoom(room, webRid) {
   const flvMap = (room.stream_url && room.stream_url.flv_pull_url) || {};
   const qualities = [];
   for (const [key, label] of QUALITY_ORDER) {
-    if (hlsMap[key]) qualities.push({ key, label, hls: hlsMap[key].includes('thirdgame') ? `https://paraboy-api.onrender.com/api/hls?room=${encodeURIComponent(webRid)}&line=${qualities.length}` : httpsify(hlsMap[key]), raw: httpsify(hlsMap[key]), flv: flvMap[key] ? httpsify(flvMap[key]) : '' });
+    if (hlsMap[key]) qualities.push({ key, label, hls: hlsMap[key].includes('thirdgame') ? `/api/hls?room=${encodeURIComponent(webRid)}&line=${qualities.length}` : httpsify(hlsMap[key]), raw: httpsify(hlsMap[key]), flv: flvMap[key] ? httpsify(flvMap[key]) : '' });
   }
   for (const key of Object.keys(hlsMap)) {
     if (!qualities.some((q) => q.key === key)) {
-      qualities.push({ key, label: key, hls: hlsMap[key].includes('thirdgame') ? `https://paraboy-api.onrender.com/api/hls?room=${encodeURIComponent(webRid)}&line=${qualities.length}` : httpsify(hlsMap[key]), raw: httpsify(hlsMap[key]), flv: flvMap[key] ? httpsify(flvMap[key]) : '' });
+      qualities.push({ key, label: key, hls: hlsMap[key].includes('thirdgame') ? `/api/hls?room=${encodeURIComponent(webRid)}&line=${qualities.length}` : httpsify(hlsMap[key]), raw: httpsify(hlsMap[key]), flv: flvMap[key] ? httpsify(flvMap[key]) : '' });
     }
   }
   return {
@@ -108,7 +108,7 @@ async function fetchStreamCached(webRid) {
   const ttl = 20000;
   if (hit && Date.now() - hit.at < ttl) return hit.data;
   // 主站（新加坡）拿到的抖音拉流节点慢，优先借法兰克福出口解析
-  if (!webRid.startsWith('huya:') && (process.env.RENDER_EXTERNAL_HOSTNAME || '').includes('paraboy-live')) {
+  if (false) {
     for (const base of FALLBACKS) {
       try {
         const r = await fetch(`${base}/api/stream?room=${webRid}&via=1`);
