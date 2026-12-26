@@ -340,7 +340,7 @@ function attachStream(p, attempt){
   // 黑屏看门狗：12 秒还没出画面（videoWidth=0）就换下一条线路
   setTimeout(() => { if (st.attachToken === token && !(video.videoWidth > 0)) next(); }, 12000);
   if (mode === 'flv') {
-    const player = mpegts.createPlayer({ type: 'flv', isLive: true, url: '/api/flv?room=' + encodeURIComponent(bindings[p.id]) + '&line=' + (st.qualities||[]).findIndex(x => x.key === q.key) }, { enableStashBuffer: false, liveBufferLatencyChasing: true });
+    const player = mpegts.createPlayer({ type: 'flv', isLive: true, url: 'https://paraboy-api.onrender.com/api/flv?room=' + encodeURIComponent(bindings[p.id]) + '&line=' + (st.qualities||[]).findIndex(x => x.key === q.key) }, { enableStashBuffer: false, liveBufferLatencyChasing: true });
     st.hls = player;
     if (mpegts.Events && mpegts.Events.ERROR) player.on(mpegts.Events.ERROR, next);
     player.attachMediaElement(video);
