@@ -248,6 +248,10 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   if (req.method === 'OPTIONS') return sendJson(res, { ok: true });
 
+  if (url.pathname === '/test') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+    return res.end(`<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script><video id=v muted autoplay playsinline controls style="width:100%"></video><pre id=log></pre><script>const log=m=>document.getElementById('log').textContent+=m+'\\n';fetch('/api/stream?room=616604666133').then(r=>r.json()).then(d=>{log('live '+d.live);const v=document.getElementById('v');if(window.Hls&&Hls.isSupported()){const h=new Hls();h.loadSource(d.qualities[0].hls);h.attachMedia(v);h.on(Hls.Events.MANIFEST_PARSED,()=>{log('manifest');v.play()});h.on(Hls.Events.ERROR,(e,data)=>log('err '+data.type+' '+data.details+' fatal='+data.fatal))}else{v.src=d.qualities[0].hls;v.play()}setInterval(()=>log('w='+v.videoWidth+' t='+v.currentTime.toFixed(1)+' ready='+v.readyState),5000)});</script>`);
+  }
   if (url.pathname === '/api/stream') {
     const room = (url.searchParams.get('room') || '').trim();
     if (!/^[A-Za-z0-9_:]{3,40}$/.test(room)) {
